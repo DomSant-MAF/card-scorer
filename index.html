@@ -50,6 +50,7 @@ p{margin:0 0 10px}
 .link.red{color:var(--r)}
 .card{border-radius:22px;padding:18px;background:#fff}
 .av{width:36px;height:36px;border-radius:50%;background:var(--c);color:var(--f);display:inline-grid;place-items:center;font-weight:900;font-size:15px;flex:none;border:2px solid #fff;line-height:1}
+.av.two{font-size:12px;letter-spacing:-.5px}.pr .av.two{font-size:13px}.av.three{font-size:10px;letter-spacing:-.6px}.pr .av.three{font-size:12px}
 .av.sm{width:26px;height:26px;font-size:12px;border-width:0;vertical-align:middle}
 .tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .hero{background:var(--c);color:#fff;border-radius:28px;padding:18px 16px;display:flex;flex-direction:column;gap:6px;min-height:200px}
@@ -65,9 +66,10 @@ p{margin:0 0 10px}
 .gi .rt_{text-align:right}
 .gi .rt_ b{font-size:26px;line-height:1}
 .gi .rt_ small{display:block;font-size:13px;color:var(--mut)}
+.pl-i{border-left-color:var(--line)}.need{color:var(--r);font-weight:800}.ed-card{background:var(--soft);margin-bottom:16px}.ed-card input{background:#fff}
 .avs{display:flex;margin:6px 0 4px}
 .avs .av{width:30px;height:30px;font-size:13px;border-color:var(--soft);margin-left:-8px}
-.avs .av:first-child{margin-left:0}
+.avs .av:first-child{margin-left:0}.avs .av.two{font-size:11px}.avs .av.three{font-size:9px;letter-spacing:-.4px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .status{font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center}
 .status i{width:9px;height:9px;border-radius:50%;background:#aab;flex:none}
@@ -171,6 +173,7 @@ svg.chart{display:block;width:100%;min-width:720px;font-family:Nunito,-apple-sys
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chips button{min-height:44px;border-radius:22px;border:2px solid transparent;background:var(--soft);padding:0 18px;font-weight:800}
 form.add{display:flex;gap:8px;margin-top:10px}
+form.add.names{flex-wrap:wrap}form.add.names .lbl{width:100%;margin:6px 0 0;font-weight:900}form.add.names input{flex:1 1 130px}form.add.names .err{width:100%;margin:0}
 form.add input{flex:1;height:48px;border-radius:24px;border:2px solid var(--line);padding:0 16px;font-size:16px}
 select{height:48px;border-radius:24px;border:2px solid var(--line);padding:0 14px;font-size:16px;background:#fff;width:100%}
 /* records */
@@ -297,8 +300,27 @@ let persisted = false;
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(v => { persisted = v; }).catch(() => {});
 
 /* ---------- game logic ---------- */
-const pname = id => (store.players[id] && store.players[id].name) || 'Player';
-const av = (i, id, cls) => `<span class="av ${cls || ''}" style="${pv(i)}" aria-hidden="true">${esc(ini(pname(id)))}</span>`;
+/* Names: show the first name, adding just enough of the second name to tell
+   apart players with the same first name. POOL is who to compare against. */
+let POOL = null;
+const fullName = id => { const p = store.players[id]; return p ? [p.name, p.last].filter(Boolean).join(' ') : 'Player'; };
+const inPool = (pool, f) => { const o = POOL; POOL = pool; try { return f(); } finally { POOL = o; } };
+function pname(id, pool) {
+  const p = store.players[id]; if (!p) return 'Player';
+  pool = pool || POOL || Object.keys(store.players);
+  const key = q => q.name.trim().toLowerCase();
+  const same = [...new Set(pool)].map(x => store.players[x]).filter(q => q && key(q) === key(p));
+  if (same.length < 2 || !same.includes(p)) return p.name;
+  const lasts = same.map(q => (q.last || '').trim());
+  const mx = Math.max(...lasts.map(l => l.length));
+  let k = 1;
+  for (; k < mx; k++) { const sl = lasts.map(l => l.slice(0, k).toLowerCase()); if (new Set(sl).size === sl.length) break; }
+  const mine = (p.last || '').trim().slice(0, k);
+  return mine ? p.name + ' ' + mine : p.name;
+}
+const inits = id => { const p = store.players[id]; if (!p) return '?'; const n = pname(id); return ini(p.name) + (n !== p.name ? n.slice(p.name.length + 1) : ''); };
+const playedIds = f => { const s = new Set(); doneGames(f).forEach(g => g.seats.forEach(id => s.add(id))); return s; };
+const av = (i, id, cls) => { const t = inits(id); return `<span class="av ${cls || ''} ${t.length > 2 ? 'three' : t.length > 1 ? 'two' : ''}" style="${pv(i)}" aria-hidden="true">${esc(t)}</span>`; };
 const n_ = g => g.seats.length;
 const dealerOf = (g, r) => (g.dealer0 + r) % n_(g);
 const orderOf = (g, r) => { const d = dealerOf(g, r), n = n_(g); return Array.from({length: n}, (_, k) => (d + 1 + k) % n); };
@@ -359,10 +381,10 @@ function home() {
     <div class="hero" style="--c:${M.color}"><div class="tico ${M.icon === '♠' ? 'k' : ''}" aria-hidden="true">${M.icon}</div>
       <h2>${esc(M.name)}</h2><p>${M.short}</p>
       <button class="btn inv" data-act="setup" data-m="${M.id}">New game</button></div>`).join('')}</div>`;
-  const gi = (g, title, sub) => {
-    const t = totals(g), mx = Math.max(...t), lead = g.seats.filter((_, i) => t[i] === mx).map(pname);
+  const gi = (g, title, sub) => inPool(g.seats, () => {
+    const t = totals(g), mx = Math.max(...t), lead = g.seats.filter((_, i) => t[i] === mx).map(id => pname(id));
     return `<button class="gi" style="--m:${MOD(g).color}" data-act="open" data-id="${g.id}"><span><b>${title}</b><span class="avs">${g.seats.map((id, i) => av(i, id)).join('')}</span><span class="mut">${sub}</span></span><span class="rt_"><small>${lead.length > 2 ? 'Tied top' : esc(lead.join(' & ')) + (g.status === 'done' ? ' won' : lead.length > 1 ? ' lead' : ' leads')}</small><b>${mx}</b></span></button>`;
-  };
+  });
   return `<header class="top hd"><h1 class="big"><small>Game night</small>Card scores</h1></header>
   <main class="wide"><div class="cols"><div>
     <section>${mods}</section>
@@ -370,9 +392,9 @@ function home() {
     </div><div>
     ${active.length ? `<section><h3>Carry on</h3><div class="list">${active.map(g => `<div class="sw"><button class="swdel" data-act="delgame" data-id="${g.id}" tabindex="-1">Delete</button><div class="swf">${(() => {
       const rl = rlist(g), r = Math.min(firstOpen(g), rl.length - 1);
-      return gi(g, MOD(g).open ? `${esc(MOD(g).name)} · round ${r + 1}` : `${esc(MOD(g).name)} · round ${r + 1} of ${rl.length}`, (MOD(g).open || rl[r].name === 'Round ' + rl[r].label ? '' : esc(rl[r].name) + ' · ') + esc(g.seats.map(pname).join(', ')));
+      return inPool(g.seats, () => gi(g, MOD(g).open ? `${esc(MOD(g).name)} · round ${r + 1}` : `${esc(MOD(g).name)} · round ${r + 1} of ${rl.length}`, (MOD(g).open || rl[r].name === 'Round ' + rl[r].label ? '' : esc(rl[r].name) + ' · ') + esc(g.seats.map(id => pname(id)).join(', '))));
     })()}</div></div>`).join('')}</div><p class="mut" style="font-size:14px;margin-top:8px">Swipe a game to the right to delete it.</p></section>` : ''}
-    <section><h3>Finished games</h3>${fin.length ? `<div class="list">${fin.map(g => { const t = totals(g), mx = Math.max(...t); return gi(g, `${esc(g.seats.filter((_, i) => t[i] === mx).map(pname).join(' & '))} won ${esc(MOD(g).name)}`, `${fmtDate(g.finished)} · ${g.seats.length} players`); }).join('')}</div>` : `<p class="empty">No finished games yet. Wins and head-to-head records build up from here.</p>`}</section>
+    <section><h3>Finished games</h3>${fin.length ? `<div class="list">${fin.map(g => { const t = totals(g), mx = Math.max(...t); return inPool(g.seats, () => gi(g, `${esc(g.seats.filter((_, i) => t[i] === mx).map(id => pname(id)).join(' & '))} won ${esc(MOD(g).name)}`, `${fmtDate(g.finished)} · ${g.seats.length} players`)); }).join('')}</div>` : `<p class="empty">No finished games yet. Wins and head-to-head records build up from here.</p>`}</section>
     ${statusLine()}
     <p class="mut" style="font-size:14px">To install: in Safari tap Share → Add to Home Screen. In Chrome on iPhone tap Share → Add to Home Screen; on Android or a computer use the menu → Install app. Each browser keeps its own scores.</p>
   </div></div></main>`;
@@ -380,11 +402,11 @@ function home() {
 
 function setup() {
   const M = MODULES[V.m], S = V;
-  const all = Object.values(store.players).sort((a, b) => a.name.localeCompare(b.name));
+  const all = Object.values(store.players).sort((a, b) => fullName(a.id).localeCompare(fullName(b.id)));
   const seated = new Set(S.seats.filter(Boolean));
   const last = Object.values(store.games).filter(g => g.module === M.id).sort((a, b) => (b.created || 0) - (a.created || 0))[0];
   let body = `<section><h2>How many players?</h2><div class="seg">${Array.from({length: M.max - M.min + 1}, (_, i) => M.min + i).map(k => `<button data-act="count" data-v="${k}" class="${S.n === k ? 'on' : ''}">${k}</button>`).join('')}</div>
-  ${last && !S.n ? `<p style="margin-top:12px"><button class="link" data-act="lastseats">Same seating as last game (${esc(last.seats.map(pname).join(', '))})</button></p>` : ''}</section>`;
+  ${last && !S.n ? `<p style="margin-top:12px"><button class="link" data-act="lastseats">Same seating as last game (${esc(inPool(last.seats, () => last.seats.map(id => pname(id))).join(', '))})</button></p>` : ''}</section>`;
   if (S.n) {
     const nextSeat = S.seats.findIndex(v => !v);
     const full = nextSeat === -1;
@@ -397,8 +419,8 @@ function setup() {
       <div class="tbl"><div class="felt">${full ? (S.dealer == null ? 'Who got the first jack?' : esc(pname(S.seats[S.dealer])) + ' deals first') : 'Clockwise →'}</div>${seats}</div>`;
     if (!full) {
       const free = all.filter(p => !seated.has(p.id));
-      body += `${free.length ? `<div class="chips">${free.map(p => `<button data-act="pick" data-id="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}
-        <form class="add" id="addform"><input id="newname" placeholder="New player name" autocomplete="off" maxlength="24" aria-label="New player name"><button class="btn" type="submit">Add</button></form>`;
+      body += `${free.length ? `<div class="chips">${free.map(p => `<button data-act="pick" data-id="${p.id}">${esc(fullName(p.id))}</button>`).join('')}</div>` : ''}
+        <form class="add names" id="addform" novalidate><p class="lbl">New player</p><input id="newfirst" placeholder="First name" autocomplete="off" autocapitalize="words" maxlength="24" aria-label="First name" required><input id="newlast" placeholder="Second name" autocomplete="off" autocapitalize="words" maxlength="24" aria-label="Second name" required><button class="btn" type="submit">Add</button>${V.addErr ? `<p class="err">${esc(V.addErr)}</p>` : ''}</form>`;
     } else {
       body += `<h3>Who deals first?</h3><p class="mut">The first person dealt a jack.</p><div class="chips">${S.seats.map((id, i) => `<button data-act="dealer" data-i="${i}" style="${S.dealer === i ? 'background:#fff8e1;border-color:#e2b93b' : ''}">${esc(pname(id))}</button>`).join('')}</div>
         <p style="margin-top:16px"><button class="btn w" data-act="start" ${S.dealer == null ? 'disabled' : ''}>Start game</button></p>`;
@@ -591,21 +613,19 @@ const fbar = () => `<div class="fbar">${[['all', 'All games'], ...Object.values(
 const fname = () => !V.f || V.f === 'all' ? 'all games' : MODULES[V.f].name + ' games';
 function records() {
   const S = playerStats(), ps = Object.values(store.players).sort((a, b) => S[b.id].wins - S[a.id].wins || (S[b.id].played ? S[b.id].wins / S[b.id].played : 0) - (S[a.id].played ? S[a.id].wins / S[a.id].played : 0) || a.name.localeCompare(b.name));
-  const shown = V.f ? ps.filter(p => S[p.id].played) : ps;
-  const inGames = id => Object.values(store.games).some(g => g.seats.includes(id));
-  let edit = '';
-  if (V.edit) {
-    const p = store.players[V.edit];
-    if (p) edit = `<div class="card" style="margin-bottom:16px"><h3>Edit player</h3><form class="add" id="renameform" style="margin-top:0"><input id="rename" value="${esc(p.name)}" maxlength="24" aria-label="Player name"><button class="btn" type="submit">Save</button></form>
-      <div class="row">${inGames(p.id) ? '<p class="mut" style="margin:8px 0 0;font-size:14px">Players with games can be renamed but not removed.</p>' : `<button class="link red" data-act="rmplayer" data-id="${p.id}">Remove ${esc(p.name)}</button>`}<button class="link" data-act="noedit">Cancel</button></div></div>`;
-  }
+  const shown = ps.filter(p => S[p.id].played);
+  POOL = shown.map(p => p.id);
   return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Records<small>Finished ${fname()}</small></h1><button class="ib" data-act="go" data-s="h2h">Head to head</button></header>
-  <main>${fbar()}${edit}${V.f && !shown.length ? `<p class="empty">No finished ${esc(fname())} yet.</p>` : ''}${shown.length ? `<table class="rec stack"><thead><tr><th>Player</th><th>Wins</th><th>Played</th><th>Win rate</th><th>Average</th><th>Best</th><th></th></tr></thead><tbody>${shown.map(p => { const s = S[p.id]; return `<tr><td><b>${esc(p.name)}</b></td><td class="n">${s.wins}</td><td class="n">${s.played}</td><td class="n">${s.played ? Math.round(100 * s.wins / s.played) + '%' : '–'}</td><td class="n">${s.played ? Math.round(s.sum / s.played) : '–'}</td><td class="n">${s.best ?? '–'}</td><td><button class="ed" data-act="edit" data-id="${p.id}">Edit</button></td></tr>`; }).join('')}</tbody></table>
-  <p class="mut" style="font-size:14px;margin-top:10px">Shared wins count as a win for each player. Abandoned games don’t count.</p>` : V.f ? '' : `<p class="empty">Players appear here once you add them to a game.</p>`}</main>`;
+  <main>${fbar()}${!shown.length ? `<p class="empty">No finished ${esc(fname())} yet.</p>` : ''}${shown.length ? `<table class="rec stack"><thead><tr><th>Player</th><th>Wins</th><th>Played</th><th>Win rate</th><th>Average</th><th>Best</th></tr></thead><tbody>${shown.map(p => { const s = S[p.id]; return `<tr><td><b>${esc(pname(p.id))}</b></td><td class="n">${s.wins}</td><td class="n">${s.played}</td><td class="n">${s.played ? Math.round(100 * s.wins / s.played) + '%' : '–'}</td><td class="n">${s.played ? Math.round(s.sum / s.played) : '–'}</td><td class="n">${s.best ?? '–'}</td></tr>`; }).join('')}</tbody></table>
+  <p class="mut" style="font-size:14px;margin-top:10px">Shared wins count as a win for each player. Abandoned games don’t count. Players appear once they’ve finished a game.</p>` : ''}
+  <p style="margin-top:16px"><button class="btn ghost w" data-act="go" data-s="players">Edit players</button></p></main>`;
 }
 function h2h() {
-  const ps = Object.values(store.players).sort((a, b) => a.name.localeCompare(b.name));
-  const opt = sel => `<option value="">Choose…</option>` + ps.map(p => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  const pl = playedIds(V.f), ps = Object.values(store.players).filter(p => pl.has(p.id)).sort((a, b) => fullName(a.id).localeCompare(fullName(b.id)));
+  POOL = ps.map(p => p.id);
+  if (V.a && !pl.has(V.a)) V.a = null;
+  if (V.b && !pl.has(V.b)) V.b = null;
+  const opt = sel => `<option value="">Choose…</option>` + ps.map(p => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(pname(p.id))}</option>`).join('');
   const A = V.a, B = V.b;
   let out = '';
   if (A && B && A !== B) {
@@ -631,7 +651,20 @@ function h2h() {
   } else if (A && A === B) out = `<p class="empty">Pick two different players.</p>`;
   else out = `<p class="empty">Pick two players to compare every finished game they’ve both played.</p>`;
   return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Head to head</h1></header>
-  <main>${fbar()}<section class="vs"><select id="h2ha" aria-label="First player">${opt(A)}</select><span class="x">v</span><select id="h2hb" aria-label="Second player">${opt(B)}</select></section>${out}</main>`;
+  <main>${fbar()}${ps.length < 2 ? `<p class="empty">Head to head fills in once at least two players have finished a game together.</p>` : ''}<section class="vs"><select id="h2ha" aria-label="First player">${opt(A)}</select><span class="x">v</span><select id="h2hb" aria-label="Second player">${opt(B)}</select></section>${out}</main>`;
+}
+function playersScreen() {
+  const ps = Object.values(store.players).sort((a, b) => fullName(a.id).localeCompare(fullName(b.id)));
+  const count = id => Object.values(store.games).filter(g => g.seats.includes(id)).length;
+  let edit = '';
+  if (V.edit && store.players[V.edit]) {
+    const p = store.players[V.edit], n = count(p.id);
+    edit = `<div class="card ed-card"><h3>Edit ${esc(fullName(p.id))}</h3><form class="add names" id="renameform" novalidate style="margin-top:0"><input id="renfirst" value="${esc(p.name)}" placeholder="First name" maxlength="24" aria-label="First name" autocapitalize="words" required><input id="renlast" value="${esc(p.last || '')}" placeholder="Second name" maxlength="24" aria-label="Second name" autocapitalize="words" required><button class="btn" type="submit">Save</button>${V.addErr ? `<p class="err">${esc(V.addErr)}</p>` : ''}</form>
+      <div class="row">${n ? `<p class="mut" style="margin:8px 0 0;font-size:14px">In ${n} game${n === 1 ? '' : 's'}, so can be renamed but not deleted.</p>` : `<button class="link red" data-act="rmplayer" data-id="${p.id}">Delete ${esc(fullName(p.id))}</button>`}<button class="link" data-act="noedit">Cancel</button></div></div>`;
+  }
+  return `<header class="top hd"><button class="ib" data-act="go" data-s="records" aria-label="Back">‹</button><h1>Players<small>${ps.length} saved</small></h1></header>
+  <main>${edit}${ps.length ? `<div class="list">${ps.map(p => { const n = count(p.id); return `<button class="gi pl-i" data-act="edit" data-id="${p.id}"><span><b>${esc(fullName(p.id))}</b><span class="mut">${n ? n + ' game' + (n === 1 ? '' : 's') : 'No games yet'}${p.last ? '' : ' · <span class="need">second name needed</span>'}</span></span><span class="mut">Edit ›</span></button>`; }).join('')}</div>` : `<p class="empty">No players yet. Add them when you start a new game.</p>`}
+  <p class="mut" style="font-size:14px;margin-top:10px">Players without a finished game are kept here but don’t show on Records or Head to head.</p></main>`;
 }
 function backupScreen() {
   const np = Object.keys(store.players).length, ng = Object.keys(store.games).length;
@@ -654,7 +687,7 @@ function restore(txt) {
   for (const [col, src] of [['players', d.players], ['games', d.games]]) {
     for (const o of Object.values(src)) {
       if (!o || typeof o.id !== 'string') continue;
-      if (col === 'players' && typeof o.name !== 'string') continue;
+      if (col === 'players' && (typeof o.name !== 'string' || (o.last != null && typeof o.last !== 'string'))) continue;
       if (col === 'games' && (!Array.isArray(o.seats) || !Array.isArray(o.rounds))) continue;
       const cur = store[col][o.id];
       if (!cur || (o.updated || 0) > (cur.updated || 0)) { store[col][o.id] = o; col === 'players' ? np++ : ng++; }
@@ -680,7 +713,8 @@ function render() {
   if (a && /INPUT|SELECT/.test(a.tagName) && $('#app').contains(a)) { pendingRender = true; return; }
   pendingRender = false;
   const sx = $('#strip') ? $('#strip').scrollLeft : null;
-  const html = V.s === 'setup' ? setup() : V.s === 'game' ? gameScreen() : V.s === 'records' ? records() : V.s === 'h2h' ? h2h() : V.s === 'backup' ? backupScreen() : home();
+  POOL = V.s === 'game' && game() ? game().seats : V.s === 'setup' && V.seats ? V.seats.filter(Boolean) : null;
+  const html = V.s === 'setup' ? setup() : V.s === 'game' ? gameScreen() : V.s === 'records' ? records() : V.s === 'h2h' ? h2h() : V.s === 'backup' ? backupScreen() : V.s === 'players' ? playersScreen() : home();
   $('#app').innerHTML = html + modal();
   try { localStorage.setItem(VK, JSON.stringify(V)); } catch (e) {}
   const st = $('#strip');
@@ -693,12 +727,13 @@ function render() {
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender) render(); }, 0));
 
 /* ---------- actions ---------- */
-function addPlayer(name) {
-  name = name.trim().replace(/\s+/g, ' ').slice(0, 24);
-  if (!name) return null;
-  const ex = Object.values(store.players).find(p => p.name.toLowerCase() === name.toLowerCase());
+const clean = v => String(v || '').trim().replace(/\s+/g, ' ').slice(0, 24);
+function addPlayer(first, last) {
+  first = clean(first); last = clean(last);
+  if (!first || !last) return null;
+  const ex = Object.values(store.players).find(p => p.name.toLowerCase() === first.toLowerCase() && (p.last || '').toLowerCase() === last.toLowerCase());
   if (ex) return ex.id;
-  const p = {id: uid(), name};
+  const p = {id: uid(), name: first, last};
   put('players', p);
   return p.id;
 }
@@ -786,8 +821,8 @@ document.addEventListener('click', e => {
     }
     case 'snext': { if (!g) break; const r = curR(g); V.sel = nextEmpty(g, r, V.sel); V.buf = ''; V.r = r; V.selR = r; scrollSel = true; render(); break; }
     case 'filt': V.f = el.dataset.f === 'all' ? null : el.dataset.f; render(); break;
-    case 'edit': V.edit = el.dataset.id; render(); break;
-    case 'noedit': V.edit = null; render(); break;
+    case 'edit': V.edit = el.dataset.id; V.addErr = null; window.scrollTo(0, 0); render(); break;
+    case 'noedit': V.edit = null; V.addErr = null; render(); break;
     case 'dl': {
       const a = document.createElement('a'), d = new Date();
       a.href = URL.createObjectURL(new Blob([backupJSON()], {type: 'application/json'}));
@@ -803,14 +838,20 @@ document.addEventListener('click', e => {
 document.addEventListener('submit', e => {
   e.preventDefault();
   if (e.target.id === 'addform') {
-    const inp = $('#newname'), id = addPlayer(inp.value);
-    inp.value = ''; inp.blur();
+    const f = $('#newfirst'), l = $('#newlast');
+    if (!clean(f.value) || !clean(l.value)) { V.addErr = 'Enter both a first and a second name.'; f.blur(); l.blur(); render(); return; }
+    const id = addPlayer(f.value, l.value);
+    V.addErr = null; f.value = ''; l.value = ''; f.blur(); l.blur();
     if (id) seatPlayer(id);
     render();
   } else if (e.target.id === 'renameform') {
-    const p = store.players[V.edit], name = $('#rename').value.trim().replace(/\s+/g, ' ').slice(0, 24);
-    $('#rename').blur();
-    if (p && name) { V.edit = null; put('players', Object.assign({}, p, {name})); } else render();
+    const p = store.players[V.edit], first = clean($('#renfirst').value), last = clean($('#renlast').value);
+    $('#renfirst').blur(); $('#renlast').blur();
+    if (!p) return render();
+    if (!first || !last) { V.addErr = 'Enter both a first and a second name.'; return render(); }
+    const dup = Object.values(store.players).find(q => q.id !== p.id && q.name.toLowerCase() === first.toLowerCase() && (q.last || '').toLowerCase() === last.toLowerCase());
+    if (dup) { V.addErr = `There’s already a player called ${first} ${last}.`; return render(); }
+    V.edit = null; V.addErr = null; put('players', Object.assign({}, p, {name: first, last}));
   }
 });
 document.addEventListener('change', e => {

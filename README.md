@@ -24,6 +24,12 @@ Scores and players are saved in the browser on that device. Each browser keeps i
 
 Records and head-to-head can be filtered by game.
 
+## Players
+
+- New players need a first and a second name.
+- The app shows first names only. When two players share a first name, it adds just enough of the second name to tell them apart: Dom Sant and Dom Stevens show as "Dom Sa" and "Dom St". In a game, only the people playing are compared.
+- Records and Head to head only list players who have finished a game. Everyone is listed under Records → Edit players, where names can be changed and unused players deleted.
+
 ## Files
 
 | File | Purpose |
