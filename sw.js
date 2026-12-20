@@ -1,6 +1,6 @@
 // Offline support for Card scores.
 // Bump VERSION whenever any file changes, so phones pick up the new copy.
-const VERSION = 'card-scores-v7';
+const VERSION = 'card-scores-v8';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './nunito.woff2'];
 
 self.addEventListener('install', e => {

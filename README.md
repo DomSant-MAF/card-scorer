@@ -22,7 +22,7 @@ Scores and players are saved in the browser on that device. Each browser keeps i
 
 - **Sets:** 2 to 5 players and as many rounds as you like. Enter each player's score every round, then press **Finish game** when you stop. The highest total wins.
 
-- **Cribbage:** 2 or 3 players, or 4 as two pairs of partners (seats 1 and 3 against seats 2 and 4). Play to 121 or 61. Each player or team has a lane on the board: tap a hole to move the front peg there, or type the points, then confirm. The app tracks the deal and crib, ends the game the moment someone reaches the target, and announces skunks. At the end you can turn the game into a best of 3, 5 or 7 match; the loser of each game deals first in the next. **How to score** lists every way to score in each phase.
+- **Cribbage:** 2 or 3 players, or 4 as two pairs of partners (seats 1 and 3 against seats 2 and 4). Play to 121 or 61. Each player or team has a lane on the board: tap a hole to move the front peg there, or type the points, then confirm. The app tracks the deal and crib, ends the game the moment someone reaches the target, and announces skunks. At the end you can turn the game into a best of 3, 5 or 7 match; the loser of each game deals first in the next. **Chart** shows each side's total after every hand, and **Guide** lists every way to score in each phase.
 
 Records and head-to-head can be filtered by game.
 

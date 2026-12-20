@@ -156,8 +156,9 @@ table{border-collapse:collapse;width:100%}
 .sb tr.cur th{background:var(--r);color:#fff}
 .sb tbody tr{cursor:pointer}
 .sb .tot th,.sb .tot td{font-weight:900;font-size:17px;background:var(--soft)}
+.chartwrap{position:relative}.chartax{position:absolute;left:0;top:0;pointer-events:none;font-family:Nunito,-apple-system,system-ui,sans-serif}
 .legend{font-size:14px;color:var(--mut);margin-top:8px}
-svg.chart{display:block;width:100%;min-width:720px;font-family:Nunito,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
+svg.chart{display:block;max-width:none;font-family:Nunito,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
 /* setup */
 .seg{display:flex;gap:10px}
 .seg button{flex:1;height:64px;border-radius:22px;border:0;background:var(--soft);font-size:28px;font-weight:900}
@@ -631,41 +632,64 @@ function boardTab(g) {
   <p class="legend">${M.open ? 'Each cell shows the score for that round. Grey shading marks the dealer. Tap a played round to change it.' : `Each cell shows the call, then the points. Grey shading marks the dealer, red marks a missed call or minus points, and “t” in Misère rounds is tricks taken. Tap a played round to change it.`}</p>`;
 }
 function chartTab(g) {
-  return lastDone(g) < 0 ? `<p class="empty">The rankings chart fills in once the first round is scored.</p>` :
-    `<h3>Position after each round</h3><p class="mut" style="font-size:14px">Swipe the chart sideways to see earlier rounds.</p><div class="scroll"><svg class="chart" id="chart" role="img" aria-label="Line chart of each player's position after every round"></svg></div>`;
+  const none = MOD(g).crib ? !(g.log || []).some(m => m.t === 'pts') : lastDone(g) < 0;
+  const what = MOD(g).crib ? 'hand' : 'round';
+  return none ? `<p class="empty">The score chart fills in once the first ${what} is scored.</p>` :
+    `<h3>Total score after each ${what}</h3><p class="mut" style="font-size:14px">Swipe the chart sideways to see earlier ${what}s.</p><div class="chartwrap"><div class="scroll"><svg class="chart" id="chart" role="img" aria-label="Line chart of each ${MOD(g).crib ? 'side' : 'player'}'s total score after every ${what}"></svg></div><svg class="chartax" id="chartax" aria-hidden="true"></svg></div>`;
+}
+/* score series for the chart: x labels, and one line per player (or cribbage side) */
+function chartSeries(g) {
+  if (MOD(g).crib) {
+    const st = cribState(g), cum = st.S.map(() => 0), pts_ = st.S.map(() => [[0, 0]]);
+    const labels = ['Start'];
+    st.hands.forEach((ms, h) => {
+      if (!ms.length && h === st.hand) return;
+      ms.forEach(m => { cum[m.s] += m.n; });
+      labels.push(String(h + 1));
+      cum.forEach((v, s) => pts_[s].push([labels.length - 1, v]));
+    });
+    return {labels, seps: [], mis: [], lines: st.S.map((_, s) => ({col: sideCol(g, s), name: sideName(g, s), pts: pts_[s]}))};
+  }
+  const M = MOD(g), rl = M.open ? rlist(g).slice(0, lastDone(g) + 1) : rlist(g);
+  const labels = ['Start', ...rl.map(rd => rd.label)], cum = g.seats.map(() => 0), pts_ = g.seats.map(() => [[0, 0]]);
+  rl.forEach((rd, r) => { if (!complete(g, r)) return; g.seats.forEach((_, p) => { cum[p] += pts(g, r, p); pts_[p].push([r + 1, cum[p]]); }); });
+  return {labels, seps: (M.seps || []).map(r => r + 1), mis: rl.map((rd, r) => rd.type === 'mis' ? r + 1 : -1).filter(x => x >= 0),
+    lines: g.seats.map((id, p) => ({col: pc(id), name: pname(id), pts: pts_[p]}))};
+}
+function niceStep(range) {
+  const raw = range / 5, mag = 10 ** Math.floor(Math.log10(raw || 1)), f = raw / mag;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * mag;
 }
 let chartRO = null, scrollSel = false;
 function drawChart() {
   const svg = $('#chart'); if (!svg) return; const g = game(); if (!g) return;
-  const M = MOD(g), n = n_(g), rl = M.open ? rlist(g).slice(0, lastDone(g) + 1) : rlist(g), L = rl.length, seps = M.seps || [];
-  const l = 44, rm = 120, tp = 18, bt = 44;
-  const W = Math.max(svg.clientWidth, 720, l + rm + L * 34), H = 80 + 72 * (n - 1);
-  const xs = i => l + i * (W - l - rm) / Math.max(L - 1, 1), ys = k => tp + (k - 1) * (H - tp - bt) / (n - 1);
-  const pts_ = g.seats.map(() => []);
-  let cum = g.seats.map(() => 0);
-  for (let r = 0; r < L; r++) {
-    if (!complete(g, r)) continue;
-    cum = cum.map((v, p) => v + pts(g, r, p));
-    const rk = ranksOf(cum);
-    const groups = {};
-    rk.forEach((k, p) => (groups[k] = groups[k] || []).push(p));
-    rk.forEach((k, p) => { const gp = groups[k], off = (gp.indexOf(p) - (gp.length - 1) / 2) * 6; pts_[p].push([xs(r), ys(k) + off, r]); });
+  const {labels, seps, mis, lines} = chartSeries(g), L = labels.length;
+  const all = lines.flatMap(o => o.pts.map(q => q[1]));
+  const hi = Math.max(0, ...all), lo = Math.min(0, ...all);
+  const step = niceStep(Math.max(hi - lo, 10)), top = Math.ceil(hi / step) * step || step, bot = Math.floor(lo / step) * step;
+  const l = 52, rm = 150, tp = 20, bt = 44;
+  const W = Math.max(svg.parentNode.clientWidth, l + rm + (L - 1) * 38), H = 380;
+  const xs = i => l + 22 + i * (W - l - 22 - rm) / Math.max(L - 1, 1), ys = v => tp + (top - v) * (H - tp - bt) / (top - bot);
+  let s = '', ax = '';
+  for (let v = bot; v <= top + step / 2; v += step) {
+    const y = ys(v);
+    s += `<line x1="${l}" x2="${W - rm + 8}" y1="${y}" y2="${y}" stroke="${v === 0 ? '#9ca3af' : '#e5e7eb'}" stroke-width="${v === 0 ? 1.5 : 1}"/>`;
+    ax += `<text x="${l - 10}" y="${y + 5}" text-anchor="end" font-size="13" font-weight="800" fill="#4b5563">${Math.round(v * 10) / 10}</text>`;
   }
-  let s = '';
-  for (let k = 1; k <= n; k++) s += `<line x1="${l}" x2="${W - rm + 8}" y1="${ys(k)}" y2="${ys(k)}" stroke="#e5e7eb"/><text x="${l - 10}" y="${ys(k) + 5}" text-anchor="end" font-size="14" font-weight="700" fill="#4b5563">${ord(k)}</text>`;
   seps.forEach(r => { const x = (xs(r) + xs(r + 1)) / 2; s += `<line x1="${x}" x2="${x}" y1="${tp - 8}" y2="${H - bt + 8}" stroke="#c3c8d2" stroke-dasharray="4 4"/>`; });
-  rl.forEach((rd, i) => { s += `<text x="${xs(i)}" y="${H - 14}" text-anchor="middle" font-size="13" font-weight="${rd.type === 'mis' || rd.label.length > 2 ? 700 : 400}" fill="${rd.type === 'mis' ? '#d62839' : '#4b5563'}">${esc(rd.label)}</text>`; });
-  pts_.forEach((pp, p) => {
-    if (!pp.length) return;
-    s += `<polyline points="${pp.map(q => q[0] + ',' + q[1]).join(' ')}" fill="none" stroke="${pc(g.seats[p])}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
-    s += pp.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="#fff" stroke="${pc(g.seats[p])}" stroke-width="2.5"/>`).join('');
+  labels.forEach((t, i) => { const m = mis.includes(i); s += `<text x="${xs(i)}" y="${H - 14}" text-anchor="middle" font-size="13" font-weight="${m || t.length > 2 ? 700 : 400}" fill="${m ? '#d62839' : '#4b5563'}">${esc(t)}</text>`; });
+  lines.forEach(o => {
+    s += `<polyline points="${o.pts.map(q => xs(q[0]) + ',' + ys(q[1])).join(' ')}" fill="none" stroke="${o.col}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += o.pts.map(q => `<circle cx="${xs(q[0])}" cy="${ys(q[1])}" r="4" fill="#fff" stroke="${o.col}" stroke-width="2.5"><title>${esc(o.name)}: ${q[1]}</title></circle>`).join('');
   });
-  const labs = pts_.map((pp, p) => pp.length ? {p, x: pp[pp.length - 1][0], y: pp[pp.length - 1][1]} : null).filter(Boolean).sort((a, b) => a.y - b.y);
+  const labs = lines.map(o => { const q = o.pts[o.pts.length - 1]; return {o, x: xs(q[0]), y: ys(q[1]), v: q[1]}; }).sort((a, b) => a.y - b.y);
   for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 18) labs[i].y = labs[i - 1].y + 18;
-  labs.forEach(o => { s += `<text x="${o.x + 10}" y="${o.y + 5}" font-size="15" font-weight="900" fill="${txtOf(pc(g.seats[o.p]))}">${esc(pname(g.seats[o.p]))}</text>`; });
+  labs.forEach(k => { s += `<text x="${k.x + 10}" y="${k.y + 5}" font-size="15" font-weight="900" fill="${txtOf(k.o.col)}">${esc(k.o.name)} · ${k.v}</text>`; });
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-  svg.style.height = H + 'px';
+  svg.style.width = W + 'px'; svg.style.height = H + 'px';
   svg.innerHTML = s;
+  const axe = $('#chartax');
+  if (axe) { axe.setAttribute('viewBox', `0 0 ${l} ${H}`); axe.style.width = l + 'px'; axe.style.height = H + 'px'; axe.innerHTML = `<rect width="${l}" height="${H}" fill="#fff"/><line x1="${l - 1}" x2="${l - 1}" y1="${tp - 6}" y2="${H - bt + 6}" stroke="#e5e7eb"/>` + ax; }
   const sc = svg.parentNode; if (!svg.dataset.sc) { svg.dataset.sc = 1; sc.scrollLeft = sc.scrollWidth; }
 }
 function gameScreen() {
@@ -832,11 +856,11 @@ function cribGuide(g) {
     ${row('Skunk', '', '🦨', T === 121 ? 'The loser finishes below 91. Below 61 is a double skunk.' : 'The loser finishes below 31.')}</section></div>`;
 }
 function cribScreen(g) {
-  const st = cribState(g), tab = V.tab === 'board' || V.tab === 'guide' ? V.tab : 'round', done = g.status === 'done';
+  const st = cribState(g), tab = ['board', 'guide', 'chart'].includes(V.tab) ? V.tab : 'round', done = g.status === 'done';
   const sub = done ? 'Finished ' + fmtDate(g.finished) : `To ${g.target} · hand ${st.hand + 1}${g.match ? ' · best of ' + g.match.best : ''}`;
-  const body = tab === 'board' ? cribScores(g) : tab === 'guide' ? cribGuide(g) : cribTab(g);
+  const body = tab === 'board' ? cribScores(g) : tab === 'guide' ? cribGuide(g) : tab === 'chart' ? chartTab(g) : cribTab(g);
   return `<div class="hd"><header class="top"><button class="ib" data-act="home" aria-label="Home">‹</button><h1>Cribbage<small>${sub}</small></h1></header>
-  <nav class="tabs">${[['round', done ? 'Result' : 'Board'], ['board', 'Scores'], ['guide', 'How to score']].map(([k, t]) => `<button data-act="tab" data-t="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</nav></div>
+  <nav class="tabs">${[['round', done ? 'Result' : 'Board'], ['board', 'Scores'], ['chart', 'Chart'], ['guide', 'Guide']].map(([k, t]) => `<button data-act="tab" data-t="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</nav></div>
   <main class="wide">${body}</main>`;
 }
 function playerStats() {
@@ -965,7 +989,7 @@ function render() {
   if (scrollSel) { scrollSel = false; const sr = $('.pr.sel'); if (sr) sr.scrollIntoView({block: 'nearest'}); }
   if (chartRO) { chartRO.disconnect(); chartRO = null; }
   const svg = $('#chart');
-  if (svg) { chartRO = new ResizeObserver(drawChart); chartRO.observe(svg); drawChart(); }
+  if (svg) { chartRO = new ResizeObserver(drawChart); chartRO.observe(svg.parentNode); drawChart(); }
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender) render(); }, 0));
 
