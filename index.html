@@ -177,6 +177,11 @@ select{height:48px;border-radius:12px;border:1px solid var(--line);padding:0 10p
 .modal .card{max-width:380px;width:100%}
 .modal .row{margin-top:14px}
 .modal .row .btn{flex:1}
+.sw{position:relative;border-radius:14px;overflow:hidden}
+.sw:not(.on) .swdel{visibility:hidden}
+.swdel{position:absolute;left:0;top:0;bottom:0;width:104px;border:0;background:var(--r);color:#fff;font-weight:800;font-size:16px}
+.swf{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.swf.anim{transition:transform .2s ease}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}.quick .btn{padding:0 6px;font-size:15px}
 textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--line);padding:10px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .msg{background:var(--ok2);color:#1f7a50;border-radius:12px;padding:10px 14px;font-weight:600}.msg.bad{background:var(--r2);color:var(--r)}
@@ -308,10 +313,10 @@ function home() {
   <main>
     <nav class="quick"><button class="btn ghost" data-act="go" data-s="records">Records</button><button class="btn ghost" data-act="go" data-s="h2h">Head to head</button><button class="btn ghost" data-act="go" data-s="backup">Backup</button></nav>
     <section>${mods}</section>
-    ${active.length ? `<section><h3>In progress</h3><div class="list">${active.map(g => gi(g, (g, lead) => {
+    ${active.length ? `<section><h3>In progress</h3><div class="list">${active.map(g => `<div class="sw"><button class="swdel" data-act="delgame" data-id="${g.id}" tabindex="-1">Delete</button><div class="swf">${gi(g, (g, lead) => {
       const r = Math.min(firstOpen(g), MOD(g).rounds.length - 1);
       return `${esc(MOD(g).name)} · round ${r + 1} of ${MOD(g).rounds.length} (${esc(MOD(g).rounds[r].name)}) · leading: ${esc(lead)}`;
-    })).join('')}</div></section>` : ''}
+    })}</div></div>`).join('')}</div><p class="mut" style="font-size:14px;margin-top:8px">Swipe a game to the right to delete it.</p></section>` : ''}
     <section><h3>Finished games</h3>${fin.length ? `<div class="list">${fin.map(g => gi(g, (g, lead) => `${fmtDate(g.finished)} · won by ${esc(lead)} · ${totals(g).slice().sort((a, b) => b - a)[0]} pts`)).join('')}</div>` : `<p class="empty">No finished games yet. Wins and head-to-head records build up from here.</p>`}</section>
     ${statusLine()}
     <p class="mut" style="font-size:14px">To install: in Safari tap Share → Add to Home Screen. In Chrome on iPhone tap Share → Add to Home Screen; on Android or a computer use the menu → Install app. Each browser keeps its own scores.</p>
@@ -603,7 +608,31 @@ function seatPlayer(id) {
   const i = V.seats.findIndex(v => !v);
   if (i >= 0) V.seats[i] = id;
 }
+/* swipe right on an in-progress game to reveal Delete */
+const SW = 104;
+let sw = null, lastSwipe = 0;
+const setX = (f, x, anim) => { f.classList.toggle('anim', !!anim); f.style.transform = x ? `translateX(${x}px)` : ''; f.dataset.x = x; f.parentNode.classList.toggle('on', x > 0); };
+const closeAll = except => document.querySelectorAll('.swf').forEach(f => { if (f !== except && +f.dataset.x) setX(f, 0, true); });
+document.addEventListener('pointerdown', e => {
+  const f = e.target.closest('.swf'); if (!f) { if (!e.target.closest('.swdel')) closeAll(); return; }
+  sw = {f, x0: e.clientX, y0: e.clientY, base: +f.dataset.x || 0, drag: false, id: e.pointerId};
+});
+document.addEventListener('pointermove', e => {
+  if (!sw || e.pointerId !== sw.id) return;
+  const dx = e.clientX - sw.x0, dy = e.clientY - sw.y0;
+  if (!sw.drag) { if (Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy)) { sw.drag = true; closeAll(sw.f); } else if (Math.abs(dy) > 10) { sw = null; return; } else return; }
+  setX(sw.f, Math.max(0, Math.min(SW + 20, sw.base + dx)));
+});
+const endSwipe = e => {
+  if (!sw || e.pointerId !== sw.id) return;
+  if (sw.drag) { lastSwipe = Date.now(); setX(sw.f, (+sw.f.dataset.x || 0) > SW / 2 ? SW : 0, true); }
+  sw = null;
+};
+document.addEventListener('pointerup', endSwipe);
+document.addEventListener('pointercancel', endSwipe);
 document.addEventListener('click', e => {
+  const f = e.target.closest('.swf');
+  if (f && (Date.now() - lastSwipe < 400 || +f.dataset.x)) { e.preventDefault(); if (Date.now() - lastSwipe >= 400) setX(f, 0, true); return; }
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act, g = game();
   switch (act) {
@@ -617,6 +646,7 @@ document.addEventListener('click', e => {
     case 'clearseats': V.seats = V.seats.map(() => null); V.dealer = null; render(); break;
     case 'dealer': V.dealer = +el.dataset.i; render(); break;
     case 'start': { if (V.dealer == null || !V.seats.every(Boolean)) break; const ng = newGame(V.m, V.seats.slice(), V.dealer); saveGame(ng); go({s: 'game', id: ng.id, tab: 'round', r: null}); break; }
+    case 'delgame': del('games', el.dataset.id); break;
     case 'open': go({s: 'game', id: el.dataset.id, tab: 'round', r: null}); break;
     case 'tab': V.tab = el.dataset.t; render(); break;
     case 'goto': { const r = el.dataset.r; if (r === 'end') { V.r = null; V.tab = 'round'; } else { const ri = +r; if (!g || ri > firstOpen(g)) break; V.r = ri === firstOpen(g) ? null : ri; V.tab = 'round'; } V.selR = undefined; render(); if (act === 'goto' && el.closest('.next, tbody')) window.scrollTo(0, 0); break; }
