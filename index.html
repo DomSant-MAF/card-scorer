@@ -182,6 +182,23 @@ select{height:48px;border-radius:12px;border:1px solid var(--line);padding:0 10p
 .swdel{position:absolute;left:0;top:0;bottom:0;width:104px;border:0;background:var(--r);color:#fff;font-weight:800;font-size:16px}
 .swf{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .swf.anim{transition:transform .2s ease}
+.rmain{margin-top:18px}
+.rside .pad{display:none}
+@media(min-width:700px){main.wide{max-width:900px}.pr{grid-template-columns:14px minmax(0,1fr) 64px auto 64px;padding:10px 14px}.pr .nm{font-size:19px}.pr .val{height:56px;font-size:24px}.mk button{width:56px;height:56px}.keys button{height:60px}.keys{grid-template-columns:repeat(11,minmax(0,1fr))}.pad{margin:10px 0 0;border:1px solid var(--line);border-radius:16px}}
+@media(min-width:960px){
+main.wide{max-width:1180px;padding-left:max(28px,env(safe-area-inset-left,0px));padding-right:max(28px,env(safe-area-inset-right,0px))}
+.cols{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:32px;align-items:start}
+.rt{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,380px);gap:28px;align-items:start}
+.rmain{grid-column:1;grid-row:1;margin-top:0}
+.rside{grid-column:2;grid-row:1;position:sticky;top:140px}
+.rmain .pad{display:none}
+.rside .pad{display:block;position:static;margin:14px 0 0;box-shadow:none;padding:14px}
+.rside .keys{grid-template-columns:repeat(6,minmax(0,1fr))}
+.seating{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:36px;align-content:start}
+.seating>.tbl{grid-column:1;grid-row:1/span 12;align-self:start;margin-top:0}
+.seating>:not(.tbl){grid-column:2}
+.done{max-width:640px}
+}
 .quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}.quick .btn{padding:0 6px;font-size:15px}
 textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--line);padding:10px;font:14px/1.4 ui-monospace,Menlo,monospace}
 .msg{background:var(--ok2);color:#1f7a50;border-radius:12px;padding:10px 14px;font-weight:600}.msg.bad{background:var(--r2);color:var(--r)}
@@ -310,9 +327,10 @@ function home() {
     return `<button class="gi" data-act="open" data-id="${g.id}"><span><b>${esc(g.seats.map(pname).join(', '))}</b><br><span class="mut">${extra(g, lead)}</span></span><span class="mut">›</span></button>`;
   };
   return `<header class="top hd"><h1>Card scores</h1></header>
-  <main>
+  <main class="wide"><div class="cols"><div>
     <nav class="quick"><button class="btn ghost" data-act="go" data-s="records">Records</button><button class="btn ghost" data-act="go" data-s="h2h">Head to head</button><button class="btn ghost" data-act="go" data-s="backup">Backup</button></nav>
     <section>${mods}</section>
+    </div><div>
     ${active.length ? `<section><h3>In progress</h3><div class="list">${active.map(g => `<div class="sw"><button class="swdel" data-act="delgame" data-id="${g.id}" tabindex="-1">Delete</button><div class="swf">${gi(g, (g, lead) => {
       const r = Math.min(firstOpen(g), MOD(g).rounds.length - 1);
       return `${esc(MOD(g).name)} · round ${r + 1} of ${MOD(g).rounds.length} (${esc(MOD(g).rounds[r].name)}) · leading: ${esc(lead)}`;
@@ -320,7 +338,7 @@ function home() {
     <section><h3>Finished games</h3>${fin.length ? `<div class="list">${fin.map(g => gi(g, (g, lead) => `${fmtDate(g.finished)} · won by ${esc(lead)} · ${totals(g).slice().sort((a, b) => b - a)[0]} pts`)).join('')}</div>` : `<p class="empty">No finished games yet. Wins and head-to-head records build up from here.</p>`}</section>
     ${statusLine()}
     <p class="mut" style="font-size:14px">To install: in Safari tap Share → Add to Home Screen. In Chrome on iPhone tap Share → Add to Home Screen; on Android or a computer use the menu → Install app. Each browser keeps its own scores.</p>
-  </main>`;
+  </div></div></main>`;
 }
 
 function setup() {
@@ -338,7 +356,7 @@ function setup() {
       const cls = ['seat', id ? 'full' : '', i === nextSeat ? 'next' : '', full && S.dealer === i ? 'dealer' : ''].join(' ');
       return `<button class="${cls}" style="left:${x}%;top:${y}%" data-act="seat" data-i="${i}"><span><small>Seat ${i + 1}${full && S.dealer === i ? ' · deals' : ''}</small><b>${id ? esc(pname(id)) : (i === nextSeat ? 'Next' : '–')}</b></span></button>`;
     }).join('');
-    body += `<section><h2>Seating</h2><p class="mut">${full ? 'Tap a seat, or a name below, to choose who deals first. <button class="link" data-act="clearseats">Change seating</button>' : 'Tap names in seating order, going clockwise. Tap a filled seat to clear it.'}</p>
+    body += `<section class="seating"><h2>Seating</h2><p class="mut">${full ? 'Tap a seat, or a name below, to choose who deals first. <button class="link" data-act="clearseats">Change seating</button>' : 'Tap names in seating order, going clockwise. Tap a filled seat to clear it.'}</p>
       <div class="tbl"><div class="felt">${full ? (S.dealer == null ? 'Who got the first jack?' : esc(pname(S.seats[S.dealer])) + ' deals first') : 'Clockwise →'}</div>${seats}</div>`;
     if (!full) {
       const free = all.filter(p => !seated.has(p.id));
@@ -350,7 +368,7 @@ function setup() {
     }
     body += `</section>`;
   }
-  return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>New game<small>${esc(M.name)}</small></h1></header><main>${body}</main>`;
+  return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>New game<small>${esc(M.name)}</small></h1></header><main class="wide">${body}</main>`;
 }
 
 function standings(g) {
@@ -410,14 +428,14 @@ function roundTab(g) {
     const nf = firstOpen(g);
     next = `<p class="next"><button class="btn w" data-act="goto" data-r="${nf >= L ? 'end' : nf}">${nf >= L ? 'See final results' : r === nf - 1 || V.r == null ? 'Next round: ' + esc(M.rounds[nf].name) + ' →' : 'Back to round ' + (nf + 1) + ' →'}</button></p>`;
   } else if (!mis && ok) next = `<p class="mut" style="margin-top:10px">After the hand, mark each player ✓ if they won exactly what they called.</p>`;
-  return `${strip(g, r)}${standings(g)}
-  <section style="margin-top:18px">
+  return `${strip(g, r)}<div class="rt"><aside class="rside">${standings(g)}${pad}</aside>
+  <section class="rmain">
     <div class="rh"><h2>${esc(rd.name)}</h2><span class="cards">${rd.cards} card${rd.cards > 1 ? 's' : ''}</span></div>
     <p class="note">Round ${r + 1} of ${L}${mis ? ' · <span class="mis-tag">no calling</span>' : ''}. ${esc(rd.note)}</p>
     <p><b>${esc(pname(g.seats[d]))}</b> deals · <b>${esc(pname(g.seats[o[0]]))}</b> ${mis ? 'leads' : 'calls first'}</p>
     <div class="counter ${cls}"><span>${mis ? 'Tricks taken' : 'Called'} <b>${s}</b> of ${rd.cards}</span><span>${right}</span></div>
     ${err}${rows}${next}${pad}
-  </section>${pad ? '' : footer(g)}`;
+  </section></div>${pad ? '' : footer(g)}`;
 }
 function footer(g) {
   return `<p style="margin-top:24px"><button class="link red" data-act="ask" data-q="${g.status === 'done' ? 'delete' : 'abandon'}">${g.status === 'done' ? 'Delete this game' : 'Abandon this game'}</button></p>`;
@@ -484,7 +502,7 @@ function gameScreen() {
   const body = tab === 'board' ? boardTab(g) : tab === 'chart' ? chartTab(g) : roundTab(g);
   return `<div class="hd"><header class="top"><button class="ib" data-act="home" aria-label="Home">‹</button><h1>${esc(M.name)}<small>${sub}</small></h1></header>
   <nav class="tabs">${[['round', g.status === 'done' && V.r == null ? 'Results' : 'Round'], ['board', 'Scoreboard'], ['chart', 'Chart']].map(([k, t]) => `<button data-act="tab" data-t="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</nav></div>
-  <main>${body}</main>`;
+  <main class="wide">${body}</main>`;
 }
 function playerStats() {
   const S = {};
