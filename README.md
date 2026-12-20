@@ -1,1 +1,32 @@
-# card-scorer
+# Card scores
+
+A scorepad for card games that works offline. It is installed from the browser and needs no app store.
+
+Open it at **https://domsant-maf.github.io/card-scorer/**
+
+## Install on a phone
+
+- **iPhone, Safari:** open the link, tap Share, then **Add to Home Screen**.
+- **iPhone, Chrome:** open the link, tap Share, then **Add to Home Screen**.
+- **Android or a computer, Chrome:** open the link, then use the menu and choose **Install app**.
+
+Open it once while you have a connection. After that it opens and works with no signal.
+
+## Where scores are kept
+
+Scores and players are saved in the browser on that device. Each browser keeps its own copy, so Safari and Chrome don't share scores. To move records or keep a safe copy, use **Backup** on the home screen to save a file or copy the text, then **Restore** on the other device.
+
+## Games
+
+- **Clag:** 3 to 5 players and 25 rounds: 1 up to 10, Half blind, Blind, No trumps, Misère (with and without trumps), then 10 back down to 1. A correct call scores 10 plus 2 per trick called, and a missed call scores 0. In the Misère rounds a player scores +10 for taking no tricks, otherwise −2 per trick taken.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `index.html` | The whole app: game modules, scoring, screens and storage |
+| `sw.js` | Offline support. **Change `VERSION` in it whenever any file changes**, so installed copies update |
+| `manifest.webmanifest` | App name, icon and how it opens when installed |
+| `icon-*.png`, `apple-touch-icon.png` | Home Screen icons |
+
+Installed copies pick up a new version the next time they're opened with a connection.

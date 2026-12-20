@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Card scores">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Card scores</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#1d2430;--mut:#667085;--line:#e4e7ec;--soft:#f5f7fa;--g:#3b6fd8;--g2:#eef3fd;--gd:#2a55b0;--ok:#2e9a68;--ok2:#e9f6ef;--r:#d03a4b;--r2:#fdeef0;--deal:#eceef1}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #f0b400;outline-offset:2px}
+h1,h2,h3{line-height:1.1;margin:0}
+.hd{position:sticky;top:0;z-index:5}
+.top{background:#fff;color:var(--ink);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top,0px) + 8px) max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));min-height:56px}
+.top h1{font-size:20px;font-weight:800;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top small{display:block;font-size:13px;font-weight:400;color:var(--mut)}
+.top .ib{background:var(--soft);border:1px solid var(--line);border-radius:10px;min-width:44px;height:44px;display:grid;place-items:center;color:var(--ink);padding:0 10px;font-weight:600;font-size:15px}
+.tabs{display:flex;gap:4px;background:#fff;border-bottom:1px solid var(--line);padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px))}
+.tabs button{flex:1;border:0;border-radius:10px;height:40px;background:var(--soft);color:var(--mut);font-weight:600}
+.tabs button.on{background:var(--g2);color:var(--gd)}
+main{max-width:760px;margin:0 auto;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(40px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+section{margin-bottom:22px}
+h2{font-size:24px;font-weight:800;margin-bottom:8px}
+h3{font-size:17px;font-weight:800;margin:0 0 8px}
+p{margin:0 0 10px}
+.mut{color:var(--mut)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:48px;padding:0 18px;border-radius:12px;border:0;background:var(--g);color:#fff;font-weight:800;font-size:17px}
+.btn.w{width:100%}
+.btn.ghost{background:var(--soft);color:var(--ink);border:1px solid var(--line);font-weight:600}
+.btn.red{background:var(--r)}
+.btn:disabled{opacity:.4;cursor:default}
+.link{background:none;border:0;color:var(--g);font-weight:600;padding:10px 0;min-height:44px;text-decoration:underline}
+.link.red{color:var(--r)}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;background:#fff}
+.hero{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:20px;padding:20px;display:grid;gap:14px;position:relative;overflow:hidden}
+.hero h2{font-size:clamp(28px,6vw,40px);margin:0}
+.hero p{margin:0;color:var(--mut)}
+.suits{position:absolute;right:-10px;top:-14px;font-size:120px;line-height:1;opacity:.07;letter-spacing:-10px;pointer-events:none}
+.list{display:grid;gap:10px}
+.gi{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center;text-align:left;width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff}
+.gi b{font-weight:800}
+.gi .mut{font-size:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.status{font-size:14px;color:var(--mut);display:flex;gap:8px;align-items:center}
+.status i{width:9px;height:9px;border-radius:50%;background:#aab4af;flex:none}
+.status.ok i{background:var(--ok)}.status.warn i{background:#e0a000}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;display:inline-block}
+/* standings */
+.stand{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.stand h3{display:flex;justify-content:space-between;gap:8px;font-size:15px;margin-bottom:6px}
+.stand h3 span{font-weight:400;color:var(--mut)}
+.sr{display:grid;grid-template-columns:46px 14px minmax(0,1fr) auto 56px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--line)}
+.sr:first-of-type{border-top:0}
+.sr .pl{font-weight:800;font-size:17px}
+.sr .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sr .tt{font-weight:800;font-size:19px;text-align:right;font-variant-numeric:tabular-nums}
+.sr .bh{font-size:14px;color:var(--mut);text-align:right;font-variant-numeric:tabular-nums}
+/* round strip */
+.strip{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;margin:0 -2px 10px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.strip button{flex:none;min-width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#fff;font-weight:700;font-size:15px;padding:0 8px}
+.strip button.dn{background:var(--soft);color:var(--mut)}
+.strip button.sp{border-color:#b9c9c1;border-style:dashed}
+.strip button.on{background:var(--g2);border-color:var(--g);color:var(--gd)}
+.strip button:disabled{opacity:.35}
+.strip .gap{flex:none;width:6px}
+/* round */
+.rh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:4px}
+.rh h2{font-size:clamp(28px,7vw,40px);margin:0}
+.rh .cards{font-weight:800;font-size:15px;background:var(--soft);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:6px 10px;white-space:nowrap}
+.note{color:var(--mut)}
+.mis-tag{color:var(--r);font-weight:700}
+.counter{display:flex;justify-content:space-between;align-items:center;gap:10px;border-radius:12px;padding:10px 14px;background:var(--soft);font-weight:700;margin:10px 0}
+.counter b{font-size:22px;font-variant-numeric:tabular-nums}
+.counter.bad{background:var(--r2);color:var(--r)}
+.counter.good{background:var(--ok2);color:#1f7a50}
+.err{background:var(--r2);color:var(--r);border:1px solid #f4c3ca;border-radius:12px;padding:10px 14px;font-weight:600;margin:0 0 10px}
+.pr{scroll-margin:140px 0 200px;display:grid;grid-template-columns:14px minmax(0,1fr) 58px auto 52px;gap:10px;align-items:center;padding:8px 10px;border-radius:14px;border:2px solid transparent;margin-bottom:4px}
+.pr.dl{background:var(--deal)}
+.pr.sel{border-color:var(--g);background:#fff;box-shadow:0 2px 10px rgba(59,111,216,.14)}
+.pr .nm{font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;background:none;border:0;padding:0;min-height:44px}
+.pr .nm small{display:block;font-weight:600;font-size:13px;color:var(--mut);line-height:1}
+.pr .val{height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:22px;font-variant-numeric:tabular-nums}
+.pr .val.empty{color:#9aa6a0;font-weight:400}
+.mk{display:flex;gap:6px}
+.mk button{width:48px;height:48px;border-radius:12px;border:1px solid var(--line);background:#fff;display:grid;place-items:center;color:#8c9993}
+.mk button svg{width:22px;height:22px}
+.mk .y.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.mk .n.on{background:var(--r);border-color:var(--r);color:#fff}
+.mk.off{visibility:hidden}
+.pt{text-align:right;font-weight:800;font-size:18px;font-variant-numeric:tabular-nums}
+.pt.neg{color:var(--r)}.pt.z{color:var(--mut)}
+.pad{position:sticky;bottom:0;background:#fff;border-top:1px solid var(--line);margin:10px -16px 0;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));z-index:3;box-shadow:0 -6px 16px rgba(0,0,0,.05)}
+.pad p{margin:0 0 8px;font-weight:700}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.keys button{height:52px;border-radius:12px;border:1px solid var(--line);background:var(--soft);font-weight:800;font-size:22px;position:relative}
+.keys button.cur{background:var(--g2);color:var(--gd);border-color:var(--g)}
+.keys button.no{background:var(--r2);color:var(--r);border-color:#f3b7bf}
+.keys button.no::after{content:"can't";position:absolute;left:0;right:0;bottom:2px;font-size:11px;font-weight:700}
+.next{margin-top:14px}
+.done{background:var(--soft);border:1px solid var(--line);border-radius:16px;padding:16px}
+.podium{display:grid;gap:8px;margin-top:10px}
+.pod{display:grid;grid-template-columns:52px 14px minmax(0,1fr) auto;gap:10px;align-items:center;background:#fff;border-radius:12px;padding:10px 12px}
+.pod .pl{font-weight:800;font-size:20px}.pod .tt{font-weight:800;font-size:22px}
+.pod.win{outline:2px solid #e2b93b;background:#fffbea}
+/* scoreboard */
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{border-collapse:collapse;width:100%}
+.sb{font-variant-numeric:tabular-nums;font-size:14px}
+.sb th,.sb td{border:1px solid var(--line);padding:0;text-align:center;height:40px}
+.sb thead th{background:var(--soft);font-weight:800;padding:4px 6px}
+.sb thead th.nm{white-space:nowrap}
+.sb tbody th{font-weight:700;width:48px;background:var(--soft)}
+.sb td{min-width:54px}
+.sb tbody th{width:40px}
+.sb td .c{display:grid;grid-template-columns:1fr 1fr;height:100%;align-items:center}
+.sb td .b{color:var(--mut);border-right:1px dashed var(--line)}
+.sb td .s{font-weight:800}
+.sb td.dl{background:var(--deal)}
+.sb td.miss .s{color:var(--r)}
+.sb td.neg .s{color:var(--r)}
+.sb tr.sep>*{border-bottom:3px solid #9fb0a8}
+.sb tr.fut>*{color:#b5bfba}
+.sb tr.cur th{background:var(--g2);color:var(--gd)}
+.sb tbody tr{cursor:pointer}
+.sb .tot th,.sb .tot td{font-weight:800;font-size:17px;background:var(--soft)}
+.legend{font-size:14px;color:var(--mut);margin-top:8px}
+svg.chart{display:block;width:100%;min-width:720px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,system-ui,sans-serif}
+/* setup */
+.seg{display:flex;gap:10px}
+.seg button{flex:1;height:64px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:28px;font-weight:800}
+.seg button.on{border-color:var(--g);background:var(--g2);color:var(--gd)}
+.tbl{position:relative;width:100%;max-width:420px;aspect-ratio:1/0.82;margin:8px auto 14px}
+.felt{position:absolute;inset:16% 15%;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fbf8f2,#efe8dc);box-shadow:inset 0 0 0 7px #e3d4bd,0 6px 18px rgba(0,0,0,.06);display:grid;place-items:center;color:#7a6a55;font-weight:700;font-size:14px;text-align:center;padding:0 14%}
+.seat{position:absolute;transform:translate(-50%,-50%);width:96px;min-height:58px;border-radius:14px;border:2px dashed #b9c6c0;background:#fff;padding:4px 6px;display:grid;place-items:center;text-align:center;line-height:1.15}
+.seat small{font-size:13px;color:var(--mut);display:block}
+.seat b{font-size:15px;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:84px;display:block}
+.seat.full{border-style:solid;border-color:var(--line)}
+.seat.next{border-color:var(--g);border-style:solid;box-shadow:0 0 0 3px var(--g2)}
+.seat.dealer{background:#fff8e1;border-color:#e2b93b;border-style:solid}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;border-radius:22px;border:1px solid var(--line);background:var(--soft);padding:0 16px;font-weight:600}
+form.add{display:flex;gap:8px;margin-top:10px}
+form.add input{flex:1;height:48px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font-size:16px}
+select{height:48px;border-radius:12px;border:1px solid var(--line);padding:0 10px;font-size:16px;background:#fff;width:100%}
+/* records */
+.rec th,.rec td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line)}
+.rec th{font-size:14px;color:var(--mut);font-weight:600}
+.rec td.n{font-variant-numeric:tabular-nums;font-weight:700}
+.rec .ed{background:none;border:0;color:var(--g);font-weight:600;min-height:44px;padding:0}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.big div{background:var(--soft);border-radius:14px;padding:12px}
+.big b{display:block;font-size:30px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.big span{font-size:14px;color:var(--mut)}
+.vs{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center}
+.vs .x{font-weight:800;color:var(--mut)}
+.bar{display:flex;height:34px;border-radius:10px;overflow:hidden;font-weight:800;color:#fff;font-size:15px;margin:8px 0}
+.bar div{display:grid;place-items:center;min-width:0}
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:6px 10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.cmp .l{font-size:14px;color:var(--mut);text-align:center}
+.cmp b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+.cmp b:last-child{text-align:right}
+.cmp b.lead{color:var(--g)}
+.modal{position:fixed;inset:0;background:rgba(10,20,15,.45);display:grid;place-items:center;z-index:20;padding:20px}
+.modal .card{max-width:380px;width:100%}
+.modal .row{margin-top:14px}
+.modal .row .btn{flex:1}
+.quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}.quick .btn{padding:0 6px;font-size:15px}
+textarea{width:100%;min-height:120px;border-radius:12px;border:1px solid var(--line);padding:10px;font:14px/1.4 ui-monospace,Menlo,monospace}
+.msg{background:var(--ok2);color:#1f7a50;border-radius:12px;padding:10px 14px;font-weight:600}.msg.bad{background:var(--r2);color:var(--r)}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:18px;text-align:center;color:var(--mut)}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-weight:400}.stack td:empty{display:none}}
+@media(max-width:380px){.pr{grid-template-columns:12px minmax(0,1fr) 50px auto 44px;gap:7px;padding:8px 6px}.mk button{width:44px;height:44px}}
+@media(prefers-reduced-motion:no-preference){.pr,.seat,.strip button{transition:background .15s,border-color .15s}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="app"><header class="top hd"><h1>Card scores</h1></header><main><p class="mut">Loading…</p></main></div>
+<script>
+{
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const sum = a => a.reduce((t, v) => t + (v || 0), 0);
+const ord = n => n + ((n % 100 > 10 && n % 100 < 14) ? 'th' : (['th','st','nd','rd'][n % 10] || 'th'));
+const sign = v => v > 0 ? '+' + v : v < 0 ? '−' + Math.abs(v) : '0';
+const fmtDate = t => t ? new Date(t).toLocaleDateString(undefined, {day:'numeric', month:'short', year:'numeric'}) : '';
+const COLORS = ['#0f6b4a', '#c8283a', '#2563c9', '#b87d00', '#7a4bc2', '#0f8a9a'];
+const TICK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+/* ---------- game modules ---------- */
+const MODULES = {};
+{
+  const R = (label, cards, type, name, note) => ({label, cards, type, name, note});
+  const rs = [];
+  const normal = i => `${i} card${i > 1 ? 's' : ''} each. Guess how many tricks you'll win.`;
+  for (let i = 1; i <= 10; i++) rs.push(R(String(i), i, 'bid', `Round ${i}`, normal(i)));
+  rs.push(R('Hb', 10, 'bid', 'Half blind', 'Look at half your cards only, then guess your tricks.'));
+  rs.push(R('B', 10, 'bid', 'Blind', 'Guess your tricks before looking at any of your cards.'));
+  rs.push(R('NT', 10, 'bid', 'No trumps', 'No trump card, so high card wins. Guess your tricks.'));
+  rs.push(R('MW', 10, 'mis', 'Misère', 'With a trump card. Win no tricks: +10 for none, −2 for each trick taken.'));
+  rs.push(R('MWo', 10, 'mis', 'Misère, no trumps', 'No trump card. Win no tricks: +10 for none, −2 for each trick taken.'));
+  for (let i = 10; i >= 1; i--) rs.push(R(String(i), i, 'bid', `Round ${i}`, normal(i)));
+  MODULES.tricks = {
+    id: 'tricks', name: 'Clag', min: 3, max: 5, rounds: rs,
+    blurb: '3 to 5 players · 25 rounds: 1 up to 10, Half blind, Blind, No trumps, two Misère rounds, then 10 back down to 1.',
+    seps: [9, 14]
+  };
+}
+const MOD = g => MODULES[g.module] || MODULES.tricks;
+
+/* ---------- storage: kept on this device ---------- */
+const store = {players: {}, games: {}};
+const LSK = 'cardscores:v1', VK = 'cardscores:view';
+let saveOk = true;
+try {
+  const d = JSON.parse(localStorage.getItem(LSK) || 'null');
+  if (d) { Object.assign(store.players, d.players || {}); Object.assign(store.games, d.games || {}); }
+} catch (e) {}
+const lsSave = () => {
+  try { localStorage.setItem(LSK, JSON.stringify({players: store.players, games: store.games})); saveOk = true; }
+  catch (e) { saveOk = false; }
+};
+function put(col, obj) { obj.updated = Date.now(); store[col][obj.id] = obj; lsSave(); render(); }
+function del(col, id) { delete store[col][id]; lsSave(); render(); }
+let persisted = false;
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().then(v => { persisted = v; }).catch(() => {});
+
+/* ---------- game logic ---------- */
+const pname = id => (store.players[id] && store.players[id].name) || 'Player';
+const n_ = g => g.seats.length;
+const dealerOf = (g, r) => (g.dealer0 + r) % n_(g);
+const orderOf = (g, r) => { const d = dealerOf(g, r), n = n_(g); return Array.from({length: n}, (_, k) => (d + 1 + k) % n); };
+function pts(g, r, p) {
+  const rd = MOD(g).rounds[r], x = g.rounds[r];
+  if (rd.type === 'mis') { const t = x.taken[p]; return t == null ? null : (t === 0 ? 10 : -2 * t); }
+  const b = x.bids[p], m = x.made[p];
+  if (b == null || m == null) return null;
+  return m ? 10 + 2 * b : 0;
+}
+const bidsIn = (g, r) => g.rounds[r].bids.every(v => v != null);
+const bidsOk = (g, r) => bidsIn(g, r) && sum(g.rounds[r].bids) !== MOD(g).rounds[r].cards;
+function complete(g, r) {
+  const rd = MOD(g).rounds[r], x = g.rounds[r];
+  if (rd.type === 'mis') return x.taken.every(v => v != null) && sum(x.taken) === rd.cards;
+  return bidsOk(g, r) && x.made.every(v => v != null);
+}
+function firstOpen(g) { const L = MOD(g).rounds.length; for (let r = 0; r < L; r++) if (!complete(g, r)) return r; return L; }
+function totals(g, upto) {
+  const L = upto == null ? MOD(g).rounds.length - 1 : upto;
+  return g.seats.map((_, p) => { let t = 0; for (let r = 0; r <= L; r++) if (complete(g, r)) t += pts(g, r, p); return t; });
+}
+const ranksOf = t => t.map(v => 1 + t.filter(x => x > v).length);
+const place = (rk, all) => (all.filter(x => x === rk).length > 1 ? '=' : '') + ord(rk);
+const lastDone = g => { let l = -1; MOD(g).rounds.forEach((_, r) => { if (complete(g, r)) l = r; }); return l; };
+function newGame(mod, seats, dealer0) {
+  const M = MODULES[mod], n = seats.length;
+  return {id: uid(), module: mod, seats, dealer0, status: 'active', created: Date.now(),
+    rounds: M.rounds.map(() => ({bids: Array(n).fill(null), made: Array(n).fill(null), taken: Array(n).fill(null)}))};
+}
+function saveGame(g) {
+  const isDone = firstOpen(g) >= MOD(g).rounds.length;
+  g.status = isDone ? 'done' : 'active';
+  if (isDone && !g.finished) g.finished = Date.now();
+  if (!isDone) delete g.finished;
+  put('games', g);
+}
+const doneGames = () => Object.values(store.games).filter(g => g.status === 'done').sort((a, b) => (b.finished || 0) - (a.finished || 0));
+
+/* ---------- view state ---------- */
+let V = {s: 'home'};
+let pendingRender = false;
+const go = v => { V = v; V.msg = null; window.scrollTo(0, 0); render(); };
+const game = () => store.games[V.id];
+
+/* ---------- screens ---------- */
+function statusLine() {
+  return saveOk ? `<p class="status ok"><i></i>Saved on this device. Works with no signal. Use Backup to keep a copy elsewhere.</p>`
+    : `<p class="status warn"><i></i>This browser isn’t letting the app save (private browsing?). Use a normal window or the Home Screen app.</p>`;
+}
+function home() {
+  const active = Object.values(store.games).filter(g => g.status === 'active').sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  const fin = doneGames().slice(0, 15);
+  const mods = Object.values(MODULES).map(M => `
+    <div class="hero"><div class="suits" aria-hidden="true">♠♥</div>
+      <h2>${esc(M.name)}</h2><p>${esc(M.blurb)}</p>
+      <div><button class="btn" data-act="setup" data-m="${M.id}">New game</button></div></div>`).join('');
+  const gi = (g, extra) => {
+    const t = totals(g), rk = ranksOf(t), lead = g.seats.filter((_, i) => rk[i] === 1).map(pname).join(' & ');
+    return `<button class="gi" data-act="open" data-id="${g.id}"><span><b>${esc(g.seats.map(pname).join(', '))}</b><br><span class="mut">${extra(g, lead)}</span></span><span class="mut">›</span></button>`;
+  };
+  return `<header class="top hd"><h1>Card scores</h1></header>
+  <main>
+    <nav class="quick"><button class="btn ghost" data-act="go" data-s="records">Records</button><button class="btn ghost" data-act="go" data-s="h2h">Head to head</button><button class="btn ghost" data-act="go" data-s="backup">Backup</button></nav>
+    <section>${mods}</section>
+    ${active.length ? `<section><h3>In progress</h3><div class="list">${active.map(g => gi(g, (g, lead) => {
+      const r = Math.min(firstOpen(g), MOD(g).rounds.length - 1);
+      return `${esc(MOD(g).name)} · round ${r + 1} of ${MOD(g).rounds.length} (${esc(MOD(g).rounds[r].name)}) · leading: ${esc(lead)}`;
+    })).join('')}</div></section>` : ''}
+    <section><h3>Finished games</h3>${fin.length ? `<div class="list">${fin.map(g => gi(g, (g, lead) => `${fmtDate(g.finished)} · won by ${esc(lead)} · ${totals(g).slice().sort((a, b) => b - a)[0]} pts`)).join('')}</div>` : `<p class="empty">No finished games yet. Wins and head-to-head records build up from here.</p>`}</section>
+    ${statusLine()}
+    <p class="mut" style="font-size:14px">To install: in Safari tap Share → Add to Home Screen. In Chrome on iPhone tap Share → Add to Home Screen; on Android or a computer use the menu → Install app. Each browser keeps its own scores.</p>
+  </main>`;
+}
+
+function setup() {
+  const M = MODULES[V.m], S = V;
+  const all = Object.values(store.players).sort((a, b) => a.name.localeCompare(b.name));
+  const seated = new Set(S.seats.filter(Boolean));
+  const last = Object.values(store.games).filter(g => g.module === M.id).sort((a, b) => (b.created || 0) - (a.created || 0))[0];
+  let body = `<section><h2>How many players?</h2><div class="seg">${Array.from({length: M.max - M.min + 1}, (_, i) => M.min + i).map(k => `<button data-act="count" data-v="${k}" class="${S.n === k ? 'on' : ''}">${k}</button>`).join('')}</div>
+  ${last && !S.n ? `<p style="margin-top:12px"><button class="link" data-act="lastseats">Same seating as last game (${esc(last.seats.map(pname).join(', '))})</button></p>` : ''}</section>`;
+  if (S.n) {
+    const nextSeat = S.seats.findIndex(v => !v);
+    const full = nextSeat === -1;
+    const seats = S.seats.map((id, i) => {
+      const a = -Math.PI / 2 + i * 2 * Math.PI / S.n, x = 50 + 40 * Math.cos(a), y = 50 + 40 * Math.sin(a);
+      const cls = ['seat', id ? 'full' : '', i === nextSeat ? 'next' : '', full && S.dealer === i ? 'dealer' : ''].join(' ');
+      return `<button class="${cls}" style="left:${x}%;top:${y}%" data-act="seat" data-i="${i}"><span><small>Seat ${i + 1}${full && S.dealer === i ? ' · deals' : ''}</small><b>${id ? esc(pname(id)) : (i === nextSeat ? 'Next' : '–')}</b></span></button>`;
+    }).join('');
+    body += `<section><h2>Seating</h2><p class="mut">${full ? 'Tap a seat, or a name below, to choose who deals first. <button class="link" data-act="clearseats">Change seating</button>' : 'Tap names in seating order, going clockwise. Tap a filled seat to clear it.'}</p>
+      <div class="tbl"><div class="felt">${full ? (S.dealer == null ? 'Who got the first jack?' : esc(pname(S.seats[S.dealer])) + ' deals first') : 'Clockwise →'}</div>${seats}</div>`;
+    if (!full) {
+      const free = all.filter(p => !seated.has(p.id));
+      body += `${free.length ? `<div class="chips">${free.map(p => `<button data-act="pick" data-id="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}
+        <form class="add" id="addform"><input id="newname" placeholder="New player name" autocomplete="off" maxlength="24" aria-label="New player name"><button class="btn" type="submit">Add</button></form>`;
+    } else {
+      body += `<h3>Who deals first?</h3><p class="mut">The first person dealt a jack.</p><div class="chips">${S.seats.map((id, i) => `<button data-act="dealer" data-i="${i}" style="${S.dealer === i ? 'background:#fff8e1;border-color:#e2b93b' : ''}">${esc(pname(id))}</button>`).join('')}</div>
+        <p style="margin-top:16px"><button class="btn w" data-act="start" ${S.dealer == null ? 'disabled' : ''}>Start game</button></p>`;
+    }
+    body += `</section>`;
+  }
+  return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>New game<small>${esc(M.name)}</small></h1></header><main>${body}</main>`;
+}
+
+function standings(g) {
+  const t = totals(g), rk = ranksOf(t), ld = lastDone(g), M = MOD(g), mx = Math.max(...t);
+  const idx = g.seats.map((_, i) => i).sort((a, b) => t[b] - t[a] || a - b);
+  return `<div class="stand"><h3>Live standings <span>${ld < 0 ? 'before round 1' : 'after round ' + (ld + 1) + ' (' + esc(M.rounds[ld].label) + ')'}</span></h3>
+    ${idx.map(i => `<div class="sr"><span class="pl">${place(rk[i], rk)}</span><span class="dot" style="background:${COLORS[i]}"></span><span class="nm">${esc(pname(g.seats[i]))}</span><span class="tt">${t[i]}</span><span class="bh">${t[i] === mx ? (ld < 0 ? '' : 'leads') : '−' + (mx - t[i])}</span></div>`).join('')}</div>`;
+}
+function strip(g, r) {
+  const M = MOD(g), fo = firstOpen(g);
+  return `<div class="strip" id="strip">${M.rounds.map((rd, i) => `${M.seps.includes(i - 1) ? '<span class="gap"></span>' : ''}<button data-act="goto" data-r="${i}" class="${i === r ? 'on' : complete(g, i) ? 'dn' : ''} ${rd.label.length > 2 || rd.type === 'mis' ? 'sp' : ''}" ${i > fo ? 'disabled' : ''} aria-label="Round ${i + 1}">${esc(rd.label)}</button>`).join('')}</div>`;
+}
+function results(g) {
+  const t = totals(g), rk = ranksOf(t), idx = g.seats.map((_, i) => i).sort((a, b) => t[b] - t[a] || a - b);
+  const winners = idx.filter(i => rk[i] === 1).map(i => pname(g.seats[i]));
+  return `<div class="done"><h2>${esc(winners.join(' & '))} ${winners.length > 1 ? 'share the win' : 'wins'}</h2><p class="mut">Finished ${fmtDate(g.finished)}. Tap any round above to correct it.</p>
+    <div class="podium">${idx.map(i => `<div class="pod ${rk[i] === 1 ? 'win' : ''}"><span class="pl">${place(rk[i], rk)}</span><span class="dot" style="background:${COLORS[i]}"></span><b>${esc(pname(g.seats[i]))}</b><span class="tt">${t[i]}</span></div>`).join('')}</div></div>`;
+}
+function nextEmpty(g, r, from) {
+  const rd = MOD(g).rounds[r], arr = rd.type === 'mis' ? g.rounds[r].taken : g.rounds[r].bids, o = orderOf(g, r);
+  const start = from == null ? 0 : o.indexOf(from) + 1;
+  for (let k = 0; k < o.length; k++) { const p = o[(start + k) % o.length]; if (arr[p] == null) return p; }
+  return null;
+}
+function roundTab(g) {
+  const M = MOD(g), L = M.rounds.length, fo = firstOpen(g);
+  if (V.r == null && fo >= L) return strip(g, -1) + results(g) + footer(g);
+  const r = V.r == null ? fo : V.r, rd = M.rounds[r], x = g.rounds[r], mis = rd.type === 'mis';
+  if (V.selR !== r) { V.selR = r; V.sel = nextEmpty(g, r, null); }
+  const o = orderOf(g, r), d = dealerOf(g, r), arr = mis ? x.taken : x.bids, s = sum(arr), allIn = arr.every(v => v != null);
+  const ok = mis ? allIn && s === rd.cards : allIn && s !== rd.cards;
+  let cls = '', right = '';
+  if (allIn) {
+    if (mis) { cls = ok ? 'good' : 'bad'; right = ok ? 'adds up' : (s > rd.cards ? (s - rd.cards) + ' too many' : (rd.cards - s) + ' missing'); }
+    else { cls = ok ? 'good' : 'bad'; right = ok ? (s > rd.cards ? (s - rd.cards) + ' over' : (rd.cards - s) + ' under') : 'not allowed'; }
+  } else right = `${arr.filter(v => v == null).length} still to ${mis ? 'enter' : 'call'}`;
+  const err = allIn && !ok ? `<p class="err">${mis ? `Tricks taken add up to ${s}, but there are ${rd.cards} tricks in this round. Check the numbers.` : `Calls add up to ${s}, the same as the number of cards. Someone must change their call.`}</p>` : '';
+  const showMk = !mis && ok;
+  const rows = o.map(p => {
+    const v = arr[p], pt = pts(g, r, p), m = x.made[p];
+    return `<div class="pr ${p === d ? 'dl' : ''} ${V.sel === p ? 'sel' : ''}">
+      <span class="dot" style="background:${COLORS[p]}"></span>
+      <button class="nm" data-act="sel" data-p="${p}">${esc(pname(g.seats[p]))}${p === d ? '<small>Dealer</small>' : p === o[0] ? `<small>${mis ? 'Leads' : 'Calls first'}</small>` : ''}</button>
+      <button class="val ${v == null ? 'empty' : ''}" data-act="sel" data-p="${p}" aria-label="${mis ? 'Tricks taken' : 'Call'} for ${esc(pname(g.seats[p]))}">${v == null ? '–' : v}</button>
+      ${mis ? '<span></span>' : `<div class="mk ${showMk ? '' : 'off'}"><button class="y ${m === true ? 'on' : ''}" data-act="made" data-p="${p}" data-v="1" aria-label="Made it">${TICK}</button><button class="n ${m === false ? 'on' : ''}" data-act="made" data-p="${p}" data-v="0" aria-label="Missed">${CROSS}</button></div>`}
+      <span class="pt ${pt < 0 ? 'neg' : pt === 0 ? 'z' : ''}">${pt == null ? '' : sign(pt)}</span></div>`;
+  }).join('');
+  let pad = '';
+  if (V.sel != null) {
+    const p = V.sel; let no = -1;
+    if (!mis && p === d) { const others = x.bids.filter((_, i) => i !== p); if (others.every(v => v != null)) no = rd.cards - sum(others); }
+    pad = `<div class="pad"><p>${mis ? 'Tricks taken by' : 'Call for'} ${esc(pname(g.seats[p]))}${no >= 0 && no <= rd.cards ? ` <span class="mis-tag">· can’t call ${no}</span>` : ''}</p>
+      <div class="keys">${Array.from({length: rd.cards + 1}, (_, k) => `<button data-act="key" data-v="${k}" class="${arr[p] === k ? 'cur' : ''} ${k === no ? 'no' : ''}">${k}</button>`).join('')}</div></div>`;
+  }
+  let next = '';
+  if (complete(g, r)) {
+    const nf = firstOpen(g);
+    next = `<p class="next"><button class="btn w" data-act="goto" data-r="${nf >= L ? 'end' : nf}">${nf >= L ? 'See final results' : r === nf - 1 || V.r == null ? 'Next round: ' + esc(M.rounds[nf].name) + ' →' : 'Back to round ' + (nf + 1) + ' →'}</button></p>`;
+  } else if (!mis && ok) next = `<p class="mut" style="margin-top:10px">After the hand, mark each player ✓ if they won exactly what they called.</p>`;
+  return `${strip(g, r)}${standings(g)}
+  <section style="margin-top:18px">
+    <div class="rh"><h2>${esc(rd.name)}</h2><span class="cards">${rd.cards} card${rd.cards > 1 ? 's' : ''}</span></div>
+    <p class="note">Round ${r + 1} of ${L}${mis ? ' · <span class="mis-tag">no calling</span>' : ''}. ${esc(rd.note)}</p>
+    <p><b>${esc(pname(g.seats[d]))}</b> deals · <b>${esc(pname(g.seats[o[0]]))}</b> ${mis ? 'leads' : 'calls first'}</p>
+    <div class="counter ${cls}"><span>${mis ? 'Tricks taken' : 'Called'} <b>${s}</b> of ${rd.cards}</span><span>${right}</span></div>
+    ${err}${rows}${next}${pad}
+  </section>${pad ? '' : footer(g)}`;
+}
+function footer(g) {
+  return `<p style="margin-top:24px"><button class="link red" data-act="ask" data-q="${g.status === 'done' ? 'delete' : 'abandon'}">${g.status === 'done' ? 'Delete this game' : 'Abandon this game'}</button></p>`;
+}
+function boardTab(g) {
+  const M = MOD(g), t = totals(g), rk = ranksOf(t), fo = firstOpen(g), cur = V.r == null ? fo : V.r;
+  const head = g.seats.map((id, i) => `<th class="nm"><span class="dot" style="background:${COLORS[i]}"></span> ${esc(pname(id))}</th>`).join('');
+  const tot = `<tr class="tot"><th>Total</th>${t.map(v => `<td>${v}</td>`).join('')}</tr>`;
+  const rows = M.rounds.map((rd, r) => {
+    const x = g.rounds[r], d = dealerOf(g, r), cmp = complete(g, r);
+    const cells = g.seats.map((_, p) => {
+      const v = rd.type === 'mis' ? x.taken[p] : x.bids[p], pt = pts(g, r, p);
+      const c = [p === d ? 'dl' : '', rd.type !== 'mis' && x.made[p] === false ? 'miss' : '', pt < 0 ? 'neg' : ''].join(' ');
+      return `<td class="${c}"><div class="c"><span class="b">${rd.type === 'mis' ? (v == null ? '' : v + 't') : (v ?? '')}</span><span class="s">${pt == null ? '' : pt}</span></div></td>`;
+    }).join('');
+    return `<tr data-act="goto" data-r="${r}" class="${M.seps.includes(r) ? 'sep' : ''} ${r > fo ? 'fut' : ''} ${r === cur && !cmp ? 'cur' : ''}"><th>${esc(rd.label)}</th>${cells}</tr>`;
+  }).join('');
+  return `<div class="scroll"><table class="sb"><thead><tr><th></th>${head}</tr><tr><th>Place</th>${rk.map(v => `<td><b>${place(v, rk)}</b></td>`).join('')}</tr>${tot}</thead><tbody>${rows}</tbody><tfoot>${tot}</tfoot></table></div>
+  <p class="legend">Each cell shows the call, then the points. Grey shading marks the dealer, red marks a missed call or minus points, and “t” in Misère rounds is tricks taken. Tap a played round to change it.</p>`;
+}
+function chartTab(g) {
+  return lastDone(g) < 0 ? `<p class="empty">The rankings chart fills in once the first round is scored.</p>` :
+    `<h3>Position after each round</h3><p class="mut" style="font-size:14px">Swipe the chart sideways to see earlier rounds.</p><div class="scroll"><svg class="chart" id="chart" role="img" aria-label="Line chart of each player's position after every round"></svg></div>`;
+}
+let chartRO = null, scrollSel = false;
+function drawChart() {
+  const svg = $('#chart'); if (!svg) return; const g = game(); if (!g) return;
+  const M = MOD(g), n = n_(g), L = M.rounds.length;
+  const W = Math.max(svg.clientWidth, 720), H = 80 + 72 * (n - 1);
+  const l = 44, rm = 120, tp = 18, bt = 44;
+  const xs = i => l + i * (W - l - rm) / (L - 1), ys = k => tp + (k - 1) * (H - tp - bt) / (n - 1);
+  const pts_ = g.seats.map(() => []);
+  let cum = g.seats.map(() => 0);
+  for (let r = 0; r < L; r++) {
+    if (!complete(g, r)) continue;
+    cum = cum.map((v, p) => v + pts(g, r, p));
+    const rk = ranksOf(cum);
+    const groups = {};
+    rk.forEach((k, p) => (groups[k] = groups[k] || []).push(p));
+    rk.forEach((k, p) => { const gp = groups[k], off = (gp.indexOf(p) - (gp.length - 1) / 2) * 6; pts_[p].push([xs(r), ys(k) + off, r]); });
+  }
+  let s = '';
+  for (let k = 1; k <= n; k++) s += `<line x1="${l}" x2="${W - rm + 8}" y1="${ys(k)}" y2="${ys(k)}" stroke="#e3e8e5"/><text x="${l - 10}" y="${ys(k) + 5}" text-anchor="end" font-size="14" font-weight="700" fill="#56645e">${ord(k)}</text>`;
+  M.seps.forEach(r => { const x = (xs(r) + xs(r + 1)) / 2; s += `<line x1="${x}" x2="${x}" y1="${tp - 8}" y2="${H - bt + 8}" stroke="#c9d3ce" stroke-dasharray="4 4"/>`; });
+  M.rounds.forEach((rd, i) => { s += `<text x="${xs(i)}" y="${H - 14}" text-anchor="middle" font-size="13" font-weight="${rd.type === 'mis' || rd.label.length > 2 ? 700 : 400}" fill="${rd.type === 'mis' ? '#c8283a' : '#56645e'}">${esc(rd.label)}</text>`; });
+  pts_.forEach((pp, p) => {
+    if (!pp.length) return;
+    s += `<polyline points="${pp.map(q => q[0] + ',' + q[1]).join(' ')}" fill="none" stroke="${COLORS[p]}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += pp.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="#fff" stroke="${COLORS[p]}" stroke-width="2.5"/>`).join('');
+  });
+  const labs = pts_.map((pp, p) => pp.length ? {p, x: pp[pp.length - 1][0], y: pp[pp.length - 1][1]} : null).filter(Boolean).sort((a, b) => a.y - b.y);
+  for (let i = 1; i < labs.length; i++) if (labs[i].y - labs[i - 1].y < 18) labs[i].y = labs[i - 1].y + 18;
+  labs.forEach(o => { s += `<text x="${o.x + 10}" y="${o.y + 5}" font-size="15" font-weight="800" fill="${COLORS[o.p]}">${esc(pname(g.seats[o.p]))}</text>`; });
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.style.height = H + 'px';
+  svg.innerHTML = s;
+  const sc = svg.parentNode; if (!svg.dataset.sc) { svg.dataset.sc = 1; sc.scrollLeft = sc.scrollWidth; }
+}
+function gameScreen() {
+  const g = game();
+  if (!g) return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Game</h1></header><main><p class="empty">This game isn’t available any more.</p></main>`;
+  const M = MOD(g), fo = firstOpen(g), tab = V.tab || 'round';
+  const sub = g.status === 'done' ? 'Finished ' + fmtDate(g.finished) : `Round ${Math.min(fo, M.rounds.length - 1) + 1} of ${M.rounds.length}`;
+  const body = tab === 'board' ? boardTab(g) : tab === 'chart' ? chartTab(g) : roundTab(g);
+  return `<div class="hd"><header class="top"><button class="ib" data-act="home" aria-label="Home">‹</button><h1>${esc(M.name)}<small>${sub}</small></h1></header>
+  <nav class="tabs">${[['round', g.status === 'done' && V.r == null ? 'Results' : 'Round'], ['board', 'Scoreboard'], ['chart', 'Chart']].map(([k, t]) => `<button data-act="tab" data-t="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</nav></div>
+  <main>${body}</main>`;
+}
+function playerStats() {
+  const S = {};
+  for (const p of Object.values(store.players)) S[p.id] = {played: 0, wins: 0, sum: 0, best: null};
+  for (const g of doneGames()) {
+    const t = totals(g), mx = Math.max(...t);
+    g.seats.forEach((id, i) => { const s = S[id]; if (!s) return; s.played++; s.sum += t[i]; if (t[i] === mx) s.wins++; s.best = s.best == null ? t[i] : Math.max(s.best, t[i]); });
+  }
+  return S;
+}
+function records() {
+  const S = playerStats(), ps = Object.values(store.players).sort((a, b) => S[b.id].wins - S[a.id].wins || (S[b.id].played ? S[b.id].wins / S[b.id].played : 0) - (S[a.id].played ? S[a.id].wins / S[a.id].played : 0) || a.name.localeCompare(b.name));
+  const inGames = id => Object.values(store.games).some(g => g.seats.includes(id));
+  let edit = '';
+  if (V.edit) {
+    const p = store.players[V.edit];
+    if (p) edit = `<div class="card" style="margin-bottom:16px"><h3>Edit player</h3><form class="add" id="renameform" style="margin-top:0"><input id="rename" value="${esc(p.name)}" maxlength="24" aria-label="Player name"><button class="btn" type="submit">Save</button></form>
+      <div class="row">${inGames(p.id) ? '<p class="mut" style="margin:8px 0 0;font-size:14px">Players with games can be renamed but not removed.</p>' : `<button class="link red" data-act="rmplayer" data-id="${p.id}">Remove ${esc(p.name)}</button>`}<button class="link" data-act="noedit">Cancel</button></div></div>`;
+  }
+  return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Records<small>All finished games</small></h1><button class="ib" data-act="go" data-s="h2h">Head to head</button></header>
+  <main>${edit}${ps.length ? `<table class="rec stack"><thead><tr><th>Player</th><th>Wins</th><th>Played</th><th>Win rate</th><th>Average</th><th>Best</th><th></th></tr></thead><tbody>${ps.map(p => { const s = S[p.id]; return `<tr><td><b>${esc(p.name)}</b></td><td class="n">${s.wins}</td><td class="n">${s.played}</td><td class="n">${s.played ? Math.round(100 * s.wins / s.played) + '%' : '–'}</td><td class="n">${s.played ? Math.round(s.sum / s.played) : '–'}</td><td class="n">${s.best ?? '–'}</td><td><button class="ed" data-act="edit" data-id="${p.id}">Edit</button></td></tr>`; }).join('')}</tbody></table>
+  <p class="mut" style="font-size:14px;margin-top:10px">Shared wins count as a win for each player. Abandoned games don’t count.</p>` : `<p class="empty">Players appear here once you add them to a game.</p>`}</main>`;
+}
+function h2h() {
+  const ps = Object.values(store.players).sort((a, b) => a.name.localeCompare(b.name));
+  const opt = sel => `<option value="">Choose…</option>` + ps.map(p => `<option value="${p.id}" ${sel === p.id ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  const A = V.a, B = V.b;
+  let out = '';
+  if (A && B && A !== B) {
+    const gs = doneGames().filter(g => g.seats.includes(A) && g.seats.includes(B));
+    if (!gs.length) out = `<p class="empty">${esc(pname(A))} and ${esc(pname(B))} haven’t finished a game together yet.</p>`;
+    else {
+      let aA = 0, bA = 0, lv = 0, wA = 0, wB = 0, sA = 0, sB = 0, bestA = 0, bestB = 0;
+      const rows = gs.map(g => {
+        const t = totals(g), mx = Math.max(...t), rk = ranksOf(t), i = g.seats.indexOf(A), j = g.seats.indexOf(B);
+        if (t[i] > t[j]) { aA++; bestA = Math.max(bestA, t[i] - t[j]); } else if (t[j] > t[i]) { bA++; bestB = Math.max(bestB, t[j] - t[i]); } else lv++;
+        if (t[i] === mx) wA++; if (t[j] === mx) wB++;
+        sA += t[i]; sB += t[j];
+        return `<tr><td>${fmtDate(g.finished)}</td><td class="n">${t[i]} (${place(rk[i], rk)})</td><td class="n">${t[j]} (${place(rk[j], rk)})</td><td>${t[i] > t[j] ? esc(pname(A)) : t[j] > t[i] ? esc(pname(B)) : 'Level'}</td></tr>`;
+      }).join('');
+      const N = gs.length, pa = 100 * aA / N, pb = 100 * bA / N, pl = 100 - pa - pb;
+      const c = (l, x, y) => `<div class="cmp"><b class="${x > y ? 'lead' : ''}">${x}</b><span class="l">${l}</span><b class="${y > x ? 'lead' : ''}">${y}</b></div>`;
+      out = `<section><div class="big"><div><b>${N}</b><span>games played together</span></div><div><b>${aA}–${bA}${lv ? '–' + lv : ''}</b><span>finished higher${lv ? ' (then level)' : ''}</span></div></div>
+        <div class="bar" role="img" aria-label="${esc(pname(A))} higher ${aA}, ${esc(pname(B))} higher ${bA}, level ${lv}">${aA ? `<div style="width:${pa}%;background:${COLORS[0]}">${aA}</div>` : ''}${lv ? `<div style="width:${pl}%;background:#9aa6a0">${lv}</div>` : ''}${bA ? `<div style="width:${pb}%;background:${COLORS[2]}">${bA}</div>` : ''}</div>
+        <div class="vs" style="margin-top:12px"><b style="color:${COLORS[0]}">${esc(pname(A))}</b><span class="x">v</span><b style="color:${COLORS[2]};text-align:right">${esc(pname(B))}</b></div>
+        ${c('Finished higher', aA, bA)}${c('Game wins', wA, wB)}${c('Average score', Math.round(sA / N), Math.round(sB / N))}${c('Biggest margin', bestA, bestB)}</section>
+        <section><h3>Games</h3><table class="rec stack"><thead><tr><th>Date</th><th>${esc(pname(A))}</th><th>${esc(pname(B))}</th><th>Higher</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+    }
+  } else if (A && A === B) out = `<p class="empty">Pick two different players.</p>`;
+  else out = `<p class="empty">Pick two players to compare every finished game they’ve both played.</p>`;
+  return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Head to head</h1></header>
+  <main><section class="vs"><select id="h2ha" aria-label="First player">${opt(A)}</select><span class="x">v</span><select id="h2hb" aria-label="Second player">${opt(B)}</select></section>${out}</main>`;
+}
+function backupScreen() {
+  const np = Object.keys(store.players).length, ng = Object.keys(store.games).length;
+  return `<header class="top"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Backup and restore</h1></header>
+  <main>
+    <section><h2>Backup</h2><p class="mut">This device holds ${np} player${np === 1 ? '' : 's'} and ${ng} game${ng === 1 ? '' : 's'}. Scores live only in this browser, so keep a backup somewhere safe (Files, Notes or email) every so often.</p>
+      <div class="list"><button class="btn w" data-act="dl">Save backup file</button><button class="btn ghost w" data-act="copybk">Copy backup as text</button></div></section>
+    <section><h2>Restore</h2><p class="mut">Adds players and games from a backup. Anything already here is kept; where the same game is in both, the most recently changed copy wins.</p>
+      <div class="list"><label class="btn ghost w" for="restorefile">Choose backup file…</label><input type="file" id="restorefile" accept=".json,application/json,text/plain" hidden>
+      <textarea id="restoretext" placeholder="…or paste backup text here" aria-label="Backup text"></textarea><button class="btn ghost w" data-act="restoretext">Restore from pasted text</button></div></section>
+    ${V.msg ? `<p class="msg ${V.msgBad ? 'bad' : ''}">${esc(V.msg)}</p>` : ''}
+  </main>`;
+}
+const backupJSON = () => JSON.stringify({app: 'card-scores', version: 1, saved: Date.now(), players: store.players, games: store.games});
+function restore(txt) {
+  let d;
+  try { d = JSON.parse(txt); } catch (e) { return say('That isn’t a backup: the text couldn’t be read.', true); }
+  if (!d || typeof d !== 'object' || !d.players || !d.games) return say('That isn’t a Card scores backup.', true);
+  let np = 0, ng = 0;
+  for (const [col, src] of [['players', d.players], ['games', d.games]]) {
+    for (const o of Object.values(src)) {
+      if (!o || typeof o.id !== 'string') continue;
+      if (col === 'players' && typeof o.name !== 'string') continue;
+      if (col === 'games' && (!Array.isArray(o.seats) || !Array.isArray(o.rounds))) continue;
+      const cur = store[col][o.id];
+      if (!cur || (o.updated || 0) > (cur.updated || 0)) { store[col][o.id] = o; col === 'players' ? np++ : ng++; }
+    }
+  }
+  lsSave();
+  say(`Restored ${np} player${np === 1 ? '' : 's'} and ${ng} game${ng === 1 ? '' : 's'}.`);
+}
+function say(m, bad) { V.msg = m; V.msgBad = !!bad; render(); }
+function modal() {
+  if (!V.ask) return '';
+  const g = game(), q = V.ask;
+  const txt = q === 'delete' ? 'Delete this finished game? It will be removed from wins and head-to-head records.' : 'Abandon this game? It will be deleted and won’t count towards any records.';
+  return `<div class="modal" role="dialog" aria-modal="true"><div class="card"><h3>${q === 'delete' ? 'Delete game' : 'Abandon game'}</h3><p>${txt}</p><div class="row"><button class="btn ghost" data-act="noask">Keep it</button><button class="btn red" data-act="doask">${q === 'delete' ? 'Delete' : 'Abandon'}</button></div></div></div>`;
+}
+
+function render() {
+  const a = document.activeElement;
+  if (a && /INPUT|SELECT/.test(a.tagName) && $('#app').contains(a)) { pendingRender = true; return; }
+  pendingRender = false;
+  const sx = $('#strip') ? $('#strip').scrollLeft : null;
+  const html = V.s === 'setup' ? setup() : V.s === 'game' ? gameScreen() : V.s === 'records' ? records() : V.s === 'h2h' ? h2h() : V.s === 'backup' ? backupScreen() : home();
+  $('#app').innerHTML = html + modal();
+  try { localStorage.setItem(VK, JSON.stringify(V)); } catch (e) {}
+  const st = $('#strip');
+  if (st) { const on = st.querySelector('.on'); if (sx != null) st.scrollLeft = sx; if (on && (on.offsetLeft < st.scrollLeft || on.offsetLeft + on.offsetWidth > st.scrollLeft + st.clientWidth)) st.scrollLeft = on.offsetLeft - st.clientWidth / 2 + on.offsetWidth / 2; }
+  if (scrollSel) { scrollSel = false; const sr = $('.pr.sel'); if (sr) sr.scrollIntoView({block: 'nearest'}); }
+  if (chartRO) { chartRO.disconnect(); chartRO = null; }
+  const svg = $('#chart');
+  if (svg) { chartRO = new ResizeObserver(drawChart); chartRO.observe(svg); drawChart(); }
+}
+document.addEventListener('focusout', () => setTimeout(() => { if (pendingRender) render(); }, 0));
+
+/* ---------- actions ---------- */
+function addPlayer(name) {
+  name = name.trim().replace(/\s+/g, ' ').slice(0, 24);
+  if (!name) return null;
+  const ex = Object.values(store.players).find(p => p.name.toLowerCase() === name.toLowerCase());
+  if (ex) return ex.id;
+  const p = {id: uid(), name};
+  put('players', p);
+  return p.id;
+}
+function seatPlayer(id) {
+  if (V.seats.includes(id)) return;
+  const i = V.seats.findIndex(v => !v);
+  if (i >= 0) V.seats[i] = id;
+}
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, g = game();
+  switch (act) {
+    case 'home': go({s: 'home'}); break;
+    case 'go': go({s: el.dataset.s}); break;
+    case 'setup': go({s: 'setup', m: el.dataset.m, n: null, seats: [], dealer: null}); break;
+    case 'count': { const k = +el.dataset.v; const old = V.seats.filter(Boolean); V.n = k; V.seats = Array.from({length: k}, (_, i) => old[i] || null); V.dealer = null; render(); break; }
+    case 'lastseats': { const last = Object.values(store.games).filter(x => x.module === V.m).sort((a, b) => (b.created || 0) - (a.created || 0))[0]; if (last) { V.n = last.seats.length; V.seats = last.seats.slice(); V.dealer = null; } render(); break; }
+    case 'pick': seatPlayer(el.dataset.id); render(); break;
+    case 'seat': { const i = +el.dataset.i; if (V.seats.every(Boolean)) V.dealer = i; else if (V.seats[i]) V.seats[i] = null; render(); break; }
+    case 'clearseats': V.seats = V.seats.map(() => null); V.dealer = null; render(); break;
+    case 'dealer': V.dealer = +el.dataset.i; render(); break;
+    case 'start': { if (V.dealer == null || !V.seats.every(Boolean)) break; const ng = newGame(V.m, V.seats.slice(), V.dealer); saveGame(ng); go({s: 'game', id: ng.id, tab: 'round', r: null}); break; }
+    case 'open': go({s: 'game', id: el.dataset.id, tab: 'round', r: null}); break;
+    case 'tab': V.tab = el.dataset.t; render(); break;
+    case 'goto': { const r = el.dataset.r; if (r === 'end') { V.r = null; V.tab = 'round'; } else { const ri = +r; if (!g || ri > firstOpen(g)) break; V.r = ri === firstOpen(g) ? null : ri; V.tab = 'round'; } V.selR = undefined; render(); if (act === 'goto' && el.closest('.next, tbody')) window.scrollTo(0, 0); break; }
+    case 'sel': { const p = +el.dataset.p; V.sel = V.sel === p ? null : p; scrollSel = true; render(); break; }
+    case 'key': {
+      if (!g || V.sel == null) break;
+      const r = V.r == null ? firstOpen(g) : V.r, rd = MOD(g).rounds[r], f = rd.type === 'mis' ? 'taken' : 'bids';
+      g.rounds[r][f][V.sel] = +el.dataset.v;
+      V.sel = nextEmpty(g, r, V.sel); V.r = r; V.selR = r; scrollSel = true;
+      saveGame(g); break;
+    }
+    case 'made': {
+      if (!g) break;
+      const r = V.r == null ? firstOpen(g) : V.r, p = +el.dataset.p, v = el.dataset.v === '1', x = g.rounds[r];
+      x.made[p] = x.made[p] === v ? null : v;
+      V.sel = null; V.r = r; V.selR = r;
+      saveGame(g); break;
+    }
+    case 'ask': V.ask = el.dataset.q; render(); break;
+    case 'noask': V.ask = null; render(); break;
+    case 'doask': { const id = V.id; V.ask = null; go({s: 'home'}); if (id) del('games', id); break; }
+    case 'edit': V.edit = el.dataset.id; render(); break;
+    case 'noedit': V.edit = null; render(); break;
+    case 'dl': {
+      const a = document.createElement('a'), d = new Date();
+      a.href = URL.createObjectURL(new Blob([backupJSON()], {type: 'application/json'}));
+      a.download = `card-scores-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.json`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+      say('Backup file saved. On iPhone it goes to Files → Downloads.'); break;
+    }
+    case 'copybk': navigator.clipboard.writeText(backupJSON()).then(() => say('Backup copied. Paste it into Notes or an email to keep it.'), () => say('Couldn’t copy. Use Save backup file instead.', true)); break;
+    case 'restoretext': { const t = $('#restoretext').value.trim(); if (t) restore(t); else say('Paste backup text into the box first.', true); break; }
+    case 'rmplayer': { const id = el.dataset.id; V.edit = null; del('players', id); break; }
+  }
+});
+document.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'addform') {
+    const inp = $('#newname'), id = addPlayer(inp.value);
+    inp.value = ''; inp.blur();
+    if (id) seatPlayer(id);
+    render();
+  } else if (e.target.id === 'renameform') {
+    const p = store.players[V.edit], name = $('#rename').value.trim().replace(/\s+/g, ' ').slice(0, 24);
+    $('#rename').blur();
+    if (p && name) { V.edit = null; put('players', Object.assign({}, p, {name})); } else render();
+  }
+});
+document.addEventListener('change', e => {
+  if (e.target.id === 'restorefile' && e.target.files[0]) { e.target.files[0].text().then(restore, () => say('Couldn’t read that file.', true)); return; }
+  if (e.target.id === 'h2ha' || e.target.id === 'h2hb') { V[e.target.id === 'h2ha' ? 'a' : 'b'] = e.target.value || null; e.target.blur(); render(); }
+});
+
+/* ---------- boot ---------- */
+try { const v = JSON.parse(localStorage.getItem(VK) || 'null'); if (v && v.s) V = v; } catch (e) {}
+V.ask = null;
+if (V.s === 'game' && !store.games[V.id]) V = {s: 'home'};
+render();
+if ('serviceWorker' in navigator && window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
