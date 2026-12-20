@@ -32,5 +32,6 @@ Records and head-to-head can be filtered by game.
 | `sw.js` | Offline support. **Change `VERSION` in it whenever any file changes**, so installed copies update |
 | `manifest.webmanifest` | App name, icon and how it opens when installed |
 | `icon-*.png`, `apple-touch-icon.png` | Home Screen icons |
+| `nunito.woff2` | The Nunito font (SIL Open Font License), stored with the app so it looks the same offline |
 
 Installed copies pick up a new version the next time they're opened with a connection.
