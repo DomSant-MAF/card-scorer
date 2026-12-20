@@ -20,6 +20,10 @@ Scores and players are saved in the browser on that device. Each browser keeps i
 
 - **Clag:** 3 to 5 players and 25 rounds: 1 up to 10, Half blind, Blind, No trumps, Misère (with and without trumps), then 10 back down to 1. A correct call scores 10 plus 2 per trick called, and a missed call scores 0. In the Misère rounds a player scores +10 for taking no tricks, otherwise −2 per trick taken.
 
+- **Sets:** 2 to 5 players and as many rounds as you like. Enter each player's score every round, then press **Finish game** when you stop. The highest total wins.
+
+Records and head-to-head can be filtered by game.
+
 ## Files
 
 | File | Purpose |

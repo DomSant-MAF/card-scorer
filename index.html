@@ -126,6 +126,7 @@ table{border-collapse:collapse;width:100%}
 .sb td{min-width:54px}
 .sb tbody th{width:40px}
 .sb td .c{display:grid;grid-template-columns:1fr 1fr;height:100%;align-items:center}
+.sb td .c1{grid-template-columns:1fr}
 .sb td .b{color:var(--mut);border-right:1px dashed var(--line)}
 .sb td .s{font-weight:800}
 .sb td.dl{background:var(--deal)}
@@ -183,6 +184,8 @@ select{height:48px;border-radius:12px;border:1px solid var(--line);padding:0 10p
 .swf{position:relative;touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .swf.anim{transition:transform .2s ease}
 .rmain{margin-top:18px}
+.keys.skeys{grid-template-columns:repeat(6,minmax(0,1fr))}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.fbar button{min-height:44px;border-radius:22px;border:1px solid var(--line);background:#fff;padding:0 16px;font-weight:600}.fbar button.on{background:var(--g2);border-color:var(--g);color:var(--gd)}
 .rside .pad{display:none}
 @media(min-width:700px){main.wide{max-width:900px}.pr{grid-template-columns:14px minmax(0,1fr) 64px auto 64px;padding:10px 14px}.pr .nm{font-size:19px}.pr .val{height:56px;font-size:24px}.mk button{width:56px;height:56px}.keys button{height:60px}.keys{grid-template-columns:repeat(11,minmax(0,1fr))}.pad{margin:10px 0 0;border:1px solid var(--line);border-radius:16px}}
 @media(min-width:960px){
@@ -244,7 +247,14 @@ const MODULES = {};
     seps: [9, 14]
   };
 }
+MODULES.sets = {
+  id: 'sets', name: 'Sets', min: 2, max: 5, open: true,
+  blurb: '2 to 5 players · as many rounds as you like. Enter each player’s score every round; the highest total wins.'
+};
 const MOD = g => MODULES[g.module] || MODULES.tricks;
+const rlist = g => MOD(g).open ? g.rounds.map((_, i) => ({label: String(i + 1), name: `Round ${i + 1}`, type: 'sets'})) : MOD(g).rounds;
+const arrOf = (g, r) => MOD(g).open ? g.rounds[r].sc : MOD(g).rounds[r].type === 'mis' ? g.rounds[r].taken : g.rounds[r].bids;
+const curR = g => V.r != null ? V.r : MOD(g).open ? Math.min(firstOpen(g), g.rounds.length - 1) : firstOpen(g);
 
 /* ---------- storage: kept on this device ---------- */
 const store = {players: {}, games: {}};
@@ -269,6 +279,7 @@ const n_ = g => g.seats.length;
 const dealerOf = (g, r) => (g.dealer0 + r) % n_(g);
 const orderOf = (g, r) => { const d = dealerOf(g, r), n = n_(g); return Array.from({length: n}, (_, k) => (d + 1 + k) % n); };
 function pts(g, r, p) {
+  if (MOD(g).open) return g.rounds[r].sc[p];
   const rd = MOD(g).rounds[r], x = g.rounds[r];
   if (rd.type === 'mis') { const t = x.taken[p]; return t == null ? null : (t === 0 ? 10 : -2 * t); }
   const b = x.bids[p], m = x.made[p];
@@ -278,31 +289,33 @@ function pts(g, r, p) {
 const bidsIn = (g, r) => g.rounds[r].bids.every(v => v != null);
 const bidsOk = (g, r) => bidsIn(g, r) && sum(g.rounds[r].bids) !== MOD(g).rounds[r].cards;
 function complete(g, r) {
+  if (MOD(g).open) return g.rounds[r].sc.every(v => v != null);
   const rd = MOD(g).rounds[r], x = g.rounds[r];
   if (rd.type === 'mis') return x.taken.every(v => v != null) && sum(x.taken) === rd.cards;
   return bidsOk(g, r) && x.made.every(v => v != null);
 }
-function firstOpen(g) { const L = MOD(g).rounds.length; for (let r = 0; r < L; r++) if (!complete(g, r)) return r; return L; }
+function firstOpen(g) { const L = rlist(g).length; for (let r = 0; r < L; r++) if (!complete(g, r)) return r; return L; }
 function totals(g, upto) {
-  const L = upto == null ? MOD(g).rounds.length - 1 : upto;
+  const L = upto == null ? rlist(g).length - 1 : upto;
   return g.seats.map((_, p) => { let t = 0; for (let r = 0; r <= L; r++) if (complete(g, r)) t += pts(g, r, p); return t; });
 }
 const ranksOf = t => t.map(v => 1 + t.filter(x => x > v).length);
 const place = (rk, all) => (all.filter(x => x === rk).length > 1 ? '=' : '') + ord(rk);
-const lastDone = g => { let l = -1; MOD(g).rounds.forEach((_, r) => { if (complete(g, r)) l = r; }); return l; };
+const lastDone = g => { let l = -1; rlist(g).forEach((_, r) => { if (complete(g, r)) l = r; }); return l; };
 function newGame(mod, seats, dealer0) {
   const M = MODULES[mod], n = seats.length;
   return {id: uid(), module: mod, seats, dealer0, status: 'active', created: Date.now(),
-    rounds: M.rounds.map(() => ({bids: Array(n).fill(null), made: Array(n).fill(null), taken: Array(n).fill(null)}))};
+    rounds: M.open ? [{sc: Array(n).fill(null)}] : M.rounds.map(() => ({bids: Array(n).fill(null), made: Array(n).fill(null), taken: Array(n).fill(null)}))};
 }
 function saveGame(g) {
+  if (MOD(g).open) return put('games', g);
   const isDone = firstOpen(g) >= MOD(g).rounds.length;
   g.status = isDone ? 'done' : 'active';
   if (isDone && !g.finished) g.finished = Date.now();
   if (!isDone) delete g.finished;
   put('games', g);
 }
-const doneGames = () => Object.values(store.games).filter(g => g.status === 'done').sort((a, b) => (b.finished || 0) - (a.finished || 0));
+const doneGames = f => Object.values(store.games).filter(g => g.status === 'done' && (!f || f === 'all' || g.module === f)).sort((a, b) => (b.finished || 0) - (a.finished || 0));
 
 /* ---------- view state ---------- */
 let V = {s: 'home'};
@@ -332,10 +345,10 @@ function home() {
     <section>${mods}</section>
     </div><div>
     ${active.length ? `<section><h3>In progress</h3><div class="list">${active.map(g => `<div class="sw"><button class="swdel" data-act="delgame" data-id="${g.id}" tabindex="-1">Delete</button><div class="swf">${gi(g, (g, lead) => {
-      const r = Math.min(firstOpen(g), MOD(g).rounds.length - 1);
-      return `${esc(MOD(g).name)} · round ${r + 1} of ${MOD(g).rounds.length} (${esc(MOD(g).rounds[r].name)}) · leading: ${esc(lead)}`;
+      const rl = rlist(g), r = Math.min(firstOpen(g), rl.length - 1);
+      return MOD(g).open ? `${esc(MOD(g).name)} · round ${r + 1} · leading: ${esc(lead)}` : `${esc(MOD(g).name)} · round ${r + 1} of ${rl.length} (${esc(rl[r].name)}) · leading: ${esc(lead)}`;
     })}</div></div>`).join('')}</div><p class="mut" style="font-size:14px;margin-top:8px">Swipe a game to the right to delete it.</p></section>` : ''}
-    <section><h3>Finished games</h3>${fin.length ? `<div class="list">${fin.map(g => gi(g, (g, lead) => `${fmtDate(g.finished)} · won by ${esc(lead)} · ${totals(g).slice().sort((a, b) => b - a)[0]} pts`)).join('')}</div>` : `<p class="empty">No finished games yet. Wins and head-to-head records build up from here.</p>`}</section>
+    <section><h3>Finished games</h3>${fin.length ? `<div class="list">${fin.map(g => gi(g, (g, lead) => `${fmtDate(g.finished)} · ${esc(MOD(g).name)} · won by ${esc(lead)} · ${totals(g).slice().sort((a, b) => b - a)[0]} pts`)).join('')}</div>` : `<p class="empty">No finished games yet. Wins and head-to-head records build up from here.</p>`}</section>
     ${statusLine()}
     <p class="mut" style="font-size:14px">To install: in Safari tap Share → Add to Home Screen. In Chrome on iPhone tap Share → Add to Home Screen; on Android or a computer use the menu → Install app. Each browser keeps its own scores.</p>
   </div></div></main>`;
@@ -372,23 +385,23 @@ function setup() {
 }
 
 function standings(g) {
-  const t = totals(g), rk = ranksOf(t), ld = lastDone(g), M = MOD(g), mx = Math.max(...t);
+  const t = totals(g), rk = ranksOf(t), ld = lastDone(g), rl = rlist(g), mx = Math.max(...t);
   const idx = g.seats.map((_, i) => i).sort((a, b) => t[b] - t[a] || a - b);
-  return `<div class="stand"><h3>Live standings <span>${ld < 0 ? 'before round 1' : 'after round ' + (ld + 1) + ' (' + esc(M.rounds[ld].label) + ')'}</span></h3>
+  return `<div class="stand"><h3>Live standings <span>${ld < 0 ? 'before round 1' : 'after round ' + (ld + 1) + (rl[ld].label !== String(ld + 1) ? ' (' + esc(rl[ld].label) + ')' : '')}</span></h3>
     ${idx.map(i => `<div class="sr"><span class="pl">${place(rk[i], rk)}</span><span class="dot" style="background:${COLORS[i]}"></span><span class="nm">${esc(pname(g.seats[i]))}</span><span class="tt">${t[i]}</span><span class="bh">${t[i] === mx ? (ld < 0 ? '' : 'leads') : '−' + (mx - t[i])}</span></div>`).join('')}</div>`;
 }
 function strip(g, r) {
-  const M = MOD(g), fo = firstOpen(g);
-  return `<div class="strip" id="strip">${M.rounds.map((rd, i) => `${M.seps.includes(i - 1) ? '<span class="gap"></span>' : ''}<button data-act="goto" data-r="${i}" class="${i === r ? 'on' : complete(g, i) ? 'dn' : ''} ${rd.label.length > 2 || rd.type === 'mis' ? 'sp' : ''}" ${i > fo ? 'disabled' : ''} aria-label="Round ${i + 1}">${esc(rd.label)}</button>`).join('')}</div>`;
+  const M = MOD(g), fo = firstOpen(g), seps = M.seps || [];
+  return `<div class="strip" id="strip">${rlist(g).map((rd, i) => `${seps.includes(i - 1) ? '<span class="gap"></span>' : ''}<button data-act="goto" data-r="${i}" class="${i === r ? 'on' : complete(g, i) ? 'dn' : ''} ${rd.label.length > 2 || rd.type === 'mis' ? 'sp' : ''}" ${i > fo ? 'disabled' : ''} aria-label="Round ${i + 1}">${esc(rd.label)}</button>`).join('')}</div>`;
 }
 function results(g) {
   const t = totals(g), rk = ranksOf(t), idx = g.seats.map((_, i) => i).sort((a, b) => t[b] - t[a] || a - b);
   const winners = idx.filter(i => rk[i] === 1).map(i => pname(g.seats[i]));
-  return `<div class="done"><h2>${esc(winners.join(' & '))} ${winners.length > 1 ? 'share the win' : 'wins'}</h2><p class="mut">Finished ${fmtDate(g.finished)}. Tap any round above to correct it.</p>
+  return `<div class="done"><h2>${esc(winners.join(' & '))} ${winners.length > 1 ? 'share the win' : 'wins'}</h2><p class="mut">Finished ${fmtDate(g.finished)}. Tap any round above to correct it.${MOD(g).open ? ' <button class="link" data-act="reopen">Carry on playing</button>' : ''}</p>
     <div class="podium">${idx.map(i => `<div class="pod ${rk[i] === 1 ? 'win' : ''}"><span class="pl">${place(rk[i], rk)}</span><span class="dot" style="background:${COLORS[i]}"></span><b>${esc(pname(g.seats[i]))}</b><span class="tt">${t[i]}</span></div>`).join('')}</div></div>`;
 }
 function nextEmpty(g, r, from) {
-  const rd = MOD(g).rounds[r], arr = rd.type === 'mis' ? g.rounds[r].taken : g.rounds[r].bids, o = orderOf(g, r);
+  const arr = arrOf(g, r), o = orderOf(g, r);
   const start = from == null ? 0 : o.indexOf(from) + 1;
   for (let k = 0; k < o.length; k++) { const p = o[(start + k) % o.length]; if (arr[p] == null) return p; }
   return null;
@@ -437,24 +450,60 @@ function roundTab(g) {
     ${err}${rows}${next}${pad}
   </section></div>${pad ? '' : footer(g)}`;
 }
+function setsTab(g) {
+  const L = g.rounds.length, n = n_(g);
+  if (V.r == null && g.status === 'done') return strip(g, -1) + results(g) + footer(g);
+  const r = curR(g), x = g.rounds[r];
+  if (V.selR !== r) { V.selR = r; V.sel = nextEmpty(g, r, null); V.buf = ''; }
+  const o = orderOf(g, r), d = dealerOf(g, r), arr = x.sc, left = arr.filter(v => v == null).length, tb = totals(g, r - 1);
+  const rows = o.map(p => {
+    const v = arr[p], shown = p === V.sel && V.buf === '-' ? '−' : v == null ? '–' : (v < 0 ? '−' + (-v) : v), run = tb[p] + (v || 0);
+    return `<div class="pr ${p === d ? 'dl' : ''} ${V.sel === p ? 'sel' : ''}">
+      <span class="dot" style="background:${COLORS[p]}"></span>
+      <button class="nm" data-act="sel" data-p="${p}">${esc(pname(g.seats[p]))}${p === d ? '<small>Dealer</small>' : p === o[0] ? '<small>Starts</small>' : ''}</button>
+      <button class="val ${v == null ? 'empty' : ''}" data-act="sel" data-p="${p}" aria-label="Score for ${esc(pname(g.seats[p]))}">${shown}</button>
+      <span></span><span class="pt ${run < 0 ? 'neg' : ''}" title="Running total">${run}</span></div>`;
+  }).join('');
+  let pad = '';
+  if (V.sel != null) {
+    const ne = nextEmpty(g, r, V.sel);
+    pad = `<div class="pad"><p>Score for ${esc(pname(g.seats[V.sel]))}</p>
+      <div class="keys skeys">${['1','2','3','4','5','6','7','8','9','neg','0','back'].map(k => `<button data-act="skey" data-k="${k}" aria-label="${k === 'neg' ? 'Plus or minus' : k === 'back' ? 'Delete digit' : k}">${k === 'neg' ? '±' : k === 'back' ? '⌫' : k}</button>`).join('')}</div>
+      <button class="btn w" style="margin-top:10px" data-act="snext">${ne != null && ne !== V.sel ? 'Next: ' + esc(pname(g.seats[ne])) : 'Done'}</button></div>`;
+  }
+  let next = '';
+  if (g.status === 'done') next = `<p class="next"><button class="btn w" data-act="goto" data-r="end">Back to final results</button></p>`;
+  else if (complete(g, r) && r === L - 1) next = `<p class="next"><button class="btn w" data-act="addround">Next round: Round ${L + 1} →</button></p>`;
+  else if (r < L - 1 && complete(g, r)) next = `<p class="next"><button class="btn w" data-act="goto" data-r="${Math.min(firstOpen(g), L - 1)}">Back to round ${Math.min(firstOpen(g), L - 1) + 1} →</button></p>`;
+  const fin = g.status === 'done' ? '' : `<p style="margin-top:10px"><button class="btn ghost w" data-act="ask" data-q="finish" ${lastDone(g) < 0 ? 'disabled' : ''}>Finish game</button></p>`;
+  return `${strip(g, r)}<div class="rt"><aside class="rside">${standings(g)}${pad}</aside>
+  <section class="rmain">
+    <div class="rh"><h2>Round ${r + 1}</h2></div>
+    <p><b>${esc(pname(g.seats[d]))}</b> deals · <b>${esc(pname(g.seats[o[0]]))}</b> starts</p>
+    <div class="counter ${left ? '' : 'good'}"><span>Scores entered <b>${n - left}</b> of ${n}</span><span>${left ? left + ' to go' : 'round complete'}</span></div>
+    <p class="mut" style="font-size:14px;margin:0 0 6px;text-align:right">Running total →</p>
+    ${rows}${next}${fin}${pad}
+  </section></div>${pad ? '' : footer(g)}`;
+}
 function footer(g) {
   return `<p style="margin-top:24px"><button class="link red" data-act="ask" data-q="${g.status === 'done' ? 'delete' : 'abandon'}">${g.status === 'done' ? 'Delete this game' : 'Abandon this game'}</button></p>`;
 }
 function boardTab(g) {
-  const M = MOD(g), t = totals(g), rk = ranksOf(t), fo = firstOpen(g), cur = V.r == null ? fo : V.r;
+  const M = MOD(g), t = totals(g), rk = ranksOf(t), fo = firstOpen(g), cur = curR(g), seps = M.seps || [];
   const head = g.seats.map((id, i) => `<th class="nm"><span class="dot" style="background:${COLORS[i]}"></span> ${esc(pname(id))}</th>`).join('');
   const tot = `<tr class="tot"><th>Total</th>${t.map(v => `<td>${v}</td>`).join('')}</tr>`;
-  const rows = M.rounds.map((rd, r) => {
+  const rows = rlist(g).map((rd, r) => {
     const x = g.rounds[r], d = dealerOf(g, r), cmp = complete(g, r);
     const cells = g.seats.map((_, p) => {
+      if (M.open) { const pt = x.sc[p]; return `<td class="${p === d ? 'dl' : ''} ${pt < 0 ? 'neg' : ''}"><div class="c c1"><span class="s">${pt ?? ''}</span></div></td>`; }
       const v = rd.type === 'mis' ? x.taken[p] : x.bids[p], pt = pts(g, r, p);
       const c = [p === d ? 'dl' : '', rd.type !== 'mis' && x.made[p] === false ? 'miss' : '', pt < 0 ? 'neg' : ''].join(' ');
       return `<td class="${c}"><div class="c"><span class="b">${rd.type === 'mis' ? (v == null ? '' : v + 't') : (v ?? '')}</span><span class="s">${pt == null ? '' : pt}</span></div></td>`;
     }).join('');
-    return `<tr data-act="goto" data-r="${r}" class="${M.seps.includes(r) ? 'sep' : ''} ${r > fo ? 'fut' : ''} ${r === cur && !cmp ? 'cur' : ''}"><th>${esc(rd.label)}</th>${cells}</tr>`;
+    return `<tr data-act="goto" data-r="${r}" class="${seps.includes(r) ? 'sep' : ''} ${r > fo ? 'fut' : ''} ${r === cur && !cmp ? 'cur' : ''}"><th>${esc(rd.label)}</th>${cells}</tr>`;
   }).join('');
   return `<div class="scroll"><table class="sb"><thead><tr><th></th>${head}</tr><tr><th>Place</th>${rk.map(v => `<td><b>${place(v, rk)}</b></td>`).join('')}</tr>${tot}</thead><tbody>${rows}</tbody><tfoot>${tot}</tfoot></table></div>
-  <p class="legend">Each cell shows the call, then the points. Grey shading marks the dealer, red marks a missed call or minus points, and “t” in Misère rounds is tricks taken. Tap a played round to change it.</p>`;
+  <p class="legend">${M.open ? 'Each cell shows the score for that round. Grey shading marks the dealer. Tap a played round to change it.' : `Each cell shows the call, then the points. Grey shading marks the dealer, red marks a missed call or minus points, and “t” in Misère rounds is tricks taken. Tap a played round to change it.`}</p>`;
 }
 function chartTab(g) {
   return lastDone(g) < 0 ? `<p class="empty">The rankings chart fills in once the first round is scored.</p>` :
@@ -463,10 +512,10 @@ function chartTab(g) {
 let chartRO = null, scrollSel = false;
 function drawChart() {
   const svg = $('#chart'); if (!svg) return; const g = game(); if (!g) return;
-  const M = MOD(g), n = n_(g), L = M.rounds.length;
-  const W = Math.max(svg.clientWidth, 720), H = 80 + 72 * (n - 1);
+  const M = MOD(g), n = n_(g), rl = M.open ? rlist(g).slice(0, lastDone(g) + 1) : rlist(g), L = rl.length, seps = M.seps || [];
   const l = 44, rm = 120, tp = 18, bt = 44;
-  const xs = i => l + i * (W - l - rm) / (L - 1), ys = k => tp + (k - 1) * (H - tp - bt) / (n - 1);
+  const W = Math.max(svg.clientWidth, 720, l + rm + L * 34), H = 80 + 72 * (n - 1);
+  const xs = i => l + i * (W - l - rm) / Math.max(L - 1, 1), ys = k => tp + (k - 1) * (H - tp - bt) / (n - 1);
   const pts_ = g.seats.map(() => []);
   let cum = g.seats.map(() => 0);
   for (let r = 0; r < L; r++) {
@@ -479,8 +528,8 @@ function drawChart() {
   }
   let s = '';
   for (let k = 1; k <= n; k++) s += `<line x1="${l}" x2="${W - rm + 8}" y1="${ys(k)}" y2="${ys(k)}" stroke="#e3e8e5"/><text x="${l - 10}" y="${ys(k) + 5}" text-anchor="end" font-size="14" font-weight="700" fill="#56645e">${ord(k)}</text>`;
-  M.seps.forEach(r => { const x = (xs(r) + xs(r + 1)) / 2; s += `<line x1="${x}" x2="${x}" y1="${tp - 8}" y2="${H - bt + 8}" stroke="#c9d3ce" stroke-dasharray="4 4"/>`; });
-  M.rounds.forEach((rd, i) => { s += `<text x="${xs(i)}" y="${H - 14}" text-anchor="middle" font-size="13" font-weight="${rd.type === 'mis' || rd.label.length > 2 ? 700 : 400}" fill="${rd.type === 'mis' ? '#c8283a' : '#56645e'}">${esc(rd.label)}</text>`; });
+  seps.forEach(r => { const x = (xs(r) + xs(r + 1)) / 2; s += `<line x1="${x}" x2="${x}" y1="${tp - 8}" y2="${H - bt + 8}" stroke="#c9d3ce" stroke-dasharray="4 4"/>`; });
+  rl.forEach((rd, i) => { s += `<text x="${xs(i)}" y="${H - 14}" text-anchor="middle" font-size="13" font-weight="${rd.type === 'mis' || rd.label.length > 2 ? 700 : 400}" fill="${rd.type === 'mis' ? '#c8283a' : '#56645e'}">${esc(rd.label)}</text>`; });
   pts_.forEach((pp, p) => {
     if (!pp.length) return;
     s += `<polyline points="${pp.map(q => q[0] + ',' + q[1]).join(' ')}" fill="none" stroke="${COLORS[p]}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -498,8 +547,9 @@ function gameScreen() {
   const g = game();
   if (!g) return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Game</h1></header><main><p class="empty">This game isn’t available any more.</p></main>`;
   const M = MOD(g), fo = firstOpen(g), tab = V.tab || 'round';
-  const sub = g.status === 'done' ? 'Finished ' + fmtDate(g.finished) : `Round ${Math.min(fo, M.rounds.length - 1) + 1} of ${M.rounds.length}`;
-  const body = tab === 'board' ? boardTab(g) : tab === 'chart' ? chartTab(g) : roundTab(g);
+  const L = rlist(g).length;
+  const sub = g.status === 'done' ? 'Finished ' + fmtDate(g.finished) : M.open ? `Round ${Math.min(fo, L - 1) + 1}` : `Round ${Math.min(fo, L - 1) + 1} of ${L}`;
+  const body = tab === 'board' ? boardTab(g) : tab === 'chart' ? chartTab(g) : M.open ? setsTab(g) : roundTab(g);
   return `<div class="hd"><header class="top"><button class="ib" data-act="home" aria-label="Home">‹</button><h1>${esc(M.name)}<small>${sub}</small></h1></header>
   <nav class="tabs">${[['round', g.status === 'done' && V.r == null ? 'Results' : 'Round'], ['board', 'Scoreboard'], ['chart', 'Chart']].map(([k, t]) => `<button data-act="tab" data-t="${k}" class="${tab === k ? 'on' : ''}">${t}</button>`).join('')}</nav></div>
   <main class="wide">${body}</main>`;
@@ -507,14 +557,17 @@ function gameScreen() {
 function playerStats() {
   const S = {};
   for (const p of Object.values(store.players)) S[p.id] = {played: 0, wins: 0, sum: 0, best: null};
-  for (const g of doneGames()) {
+  for (const g of doneGames(V.f)) {
     const t = totals(g), mx = Math.max(...t);
     g.seats.forEach((id, i) => { const s = S[id]; if (!s) return; s.played++; s.sum += t[i]; if (t[i] === mx) s.wins++; s.best = s.best == null ? t[i] : Math.max(s.best, t[i]); });
   }
   return S;
 }
+const fbar = () => `<div class="fbar">${[['all', 'All games'], ...Object.values(MODULES).map(M => [M.id, M.name])].map(([k, t]) => `<button data-act="filt" data-f="${k}" class="${(V.f || 'all') === k ? 'on' : ''}">${esc(t)}</button>`).join('')}</div>`;
+const fname = () => !V.f || V.f === 'all' ? 'all games' : MODULES[V.f].name + ' games';
 function records() {
   const S = playerStats(), ps = Object.values(store.players).sort((a, b) => S[b.id].wins - S[a.id].wins || (S[b.id].played ? S[b.id].wins / S[b.id].played : 0) - (S[a.id].played ? S[a.id].wins / S[a.id].played : 0) || a.name.localeCompare(b.name));
+  const shown = V.f ? ps.filter(p => S[p.id].played) : ps;
   const inGames = id => Object.values(store.games).some(g => g.seats.includes(id));
   let edit = '';
   if (V.edit) {
@@ -522,9 +575,9 @@ function records() {
     if (p) edit = `<div class="card" style="margin-bottom:16px"><h3>Edit player</h3><form class="add" id="renameform" style="margin-top:0"><input id="rename" value="${esc(p.name)}" maxlength="24" aria-label="Player name"><button class="btn" type="submit">Save</button></form>
       <div class="row">${inGames(p.id) ? '<p class="mut" style="margin:8px 0 0;font-size:14px">Players with games can be renamed but not removed.</p>' : `<button class="link red" data-act="rmplayer" data-id="${p.id}">Remove ${esc(p.name)}</button>`}<button class="link" data-act="noedit">Cancel</button></div></div>`;
   }
-  return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Records<small>All finished games</small></h1><button class="ib" data-act="go" data-s="h2h">Head to head</button></header>
-  <main>${edit}${ps.length ? `<table class="rec stack"><thead><tr><th>Player</th><th>Wins</th><th>Played</th><th>Win rate</th><th>Average</th><th>Best</th><th></th></tr></thead><tbody>${ps.map(p => { const s = S[p.id]; return `<tr><td><b>${esc(p.name)}</b></td><td class="n">${s.wins}</td><td class="n">${s.played}</td><td class="n">${s.played ? Math.round(100 * s.wins / s.played) + '%' : '–'}</td><td class="n">${s.played ? Math.round(s.sum / s.played) : '–'}</td><td class="n">${s.best ?? '–'}</td><td><button class="ed" data-act="edit" data-id="${p.id}">Edit</button></td></tr>`; }).join('')}</tbody></table>
-  <p class="mut" style="font-size:14px;margin-top:10px">Shared wins count as a win for each player. Abandoned games don’t count.</p>` : `<p class="empty">Players appear here once you add them to a game.</p>`}</main>`;
+  return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Records<small>Finished ${fname()}</small></h1><button class="ib" data-act="go" data-s="h2h">Head to head</button></header>
+  <main>${fbar()}${edit}${V.f && !shown.length ? `<p class="empty">No finished ${esc(fname())} yet.</p>` : ''}${shown.length ? `<table class="rec stack"><thead><tr><th>Player</th><th>Wins</th><th>Played</th><th>Win rate</th><th>Average</th><th>Best</th><th></th></tr></thead><tbody>${shown.map(p => { const s = S[p.id]; return `<tr><td><b>${esc(p.name)}</b></td><td class="n">${s.wins}</td><td class="n">${s.played}</td><td class="n">${s.played ? Math.round(100 * s.wins / s.played) + '%' : '–'}</td><td class="n">${s.played ? Math.round(s.sum / s.played) : '–'}</td><td class="n">${s.best ?? '–'}</td><td><button class="ed" data-act="edit" data-id="${p.id}">Edit</button></td></tr>`; }).join('')}</tbody></table>
+  <p class="mut" style="font-size:14px;margin-top:10px">Shared wins count as a win for each player. Abandoned games don’t count.</p>` : V.f ? '' : `<p class="empty">Players appear here once you add them to a game.</p>`}</main>`;
 }
 function h2h() {
   const ps = Object.values(store.players).sort((a, b) => a.name.localeCompare(b.name));
@@ -532,8 +585,8 @@ function h2h() {
   const A = V.a, B = V.b;
   let out = '';
   if (A && B && A !== B) {
-    const gs = doneGames().filter(g => g.seats.includes(A) && g.seats.includes(B));
-    if (!gs.length) out = `<p class="empty">${esc(pname(A))} and ${esc(pname(B))} haven’t finished a game together yet.</p>`;
+    const gs = doneGames(V.f).filter(g => g.seats.includes(A) && g.seats.includes(B));
+    if (!gs.length) out = `<p class="empty">${esc(pname(A))} and ${esc(pname(B))} haven’t finished any ${esc(fname())} together yet.</p>`;
     else {
       let aA = 0, bA = 0, lv = 0, wA = 0, wB = 0, sA = 0, sB = 0, bestA = 0, bestB = 0;
       const rows = gs.map(g => {
@@ -541,7 +594,7 @@ function h2h() {
         if (t[i] > t[j]) { aA++; bestA = Math.max(bestA, t[i] - t[j]); } else if (t[j] > t[i]) { bA++; bestB = Math.max(bestB, t[j] - t[i]); } else lv++;
         if (t[i] === mx) wA++; if (t[j] === mx) wB++;
         sA += t[i]; sB += t[j];
-        return `<tr><td>${fmtDate(g.finished)}</td><td class="n">${t[i]} (${place(rk[i], rk)})</td><td class="n">${t[j]} (${place(rk[j], rk)})</td><td>${t[i] > t[j] ? esc(pname(A)) : t[j] > t[i] ? esc(pname(B)) : 'Level'}</td></tr>`;
+        return `<tr><td>${fmtDate(g.finished)}</td><td>${esc(MOD(g).name)}</td><td class="n">${t[i]} (${place(rk[i], rk)})</td><td class="n">${t[j]} (${place(rk[j], rk)})</td><td>${t[i] > t[j] ? esc(pname(A)) : t[j] > t[i] ? esc(pname(B)) : 'Level'}</td></tr>`;
       }).join('');
       const N = gs.length, pa = 100 * aA / N, pb = 100 * bA / N, pl = 100 - pa - pb;
       const c = (l, x, y) => `<div class="cmp"><b class="${x > y ? 'lead' : ''}">${x}</b><span class="l">${l}</span><b class="${y > x ? 'lead' : ''}">${y}</b></div>`;
@@ -549,12 +602,12 @@ function h2h() {
         <div class="bar" role="img" aria-label="${esc(pname(A))} higher ${aA}, ${esc(pname(B))} higher ${bA}, level ${lv}">${aA ? `<div style="width:${pa}%;background:${COLORS[0]}">${aA}</div>` : ''}${lv ? `<div style="width:${pl}%;background:#9aa6a0">${lv}</div>` : ''}${bA ? `<div style="width:${pb}%;background:${COLORS[2]}">${bA}</div>` : ''}</div>
         <div class="vs" style="margin-top:12px"><b style="color:${COLORS[0]}">${esc(pname(A))}</b><span class="x">v</span><b style="color:${COLORS[2]};text-align:right">${esc(pname(B))}</b></div>
         ${c('Finished higher', aA, bA)}${c('Game wins', wA, wB)}${c('Average score', Math.round(sA / N), Math.round(sB / N))}${c('Biggest margin', bestA, bestB)}</section>
-        <section><h3>Games</h3><table class="rec stack"><thead><tr><th>Date</th><th>${esc(pname(A))}</th><th>${esc(pname(B))}</th><th>Higher</th></tr></thead><tbody>${rows}</tbody></table></section>`;
+        <section><h3>Games</h3><table class="rec stack"><thead><tr><th>Date</th><th>Game</th><th>${esc(pname(A))}</th><th>${esc(pname(B))}</th><th>Higher</th></tr></thead><tbody>${rows}</tbody></table></section>`;
     }
   } else if (A && A === B) out = `<p class="empty">Pick two different players.</p>`;
   else out = `<p class="empty">Pick two players to compare every finished game they’ve both played.</p>`;
   return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Head to head</h1></header>
-  <main><section class="vs"><select id="h2ha" aria-label="First player">${opt(A)}</select><span class="x">v</span><select id="h2hb" aria-label="Second player">${opt(B)}</select></section>${out}</main>`;
+  <main>${fbar()}<section class="vs"><select id="h2ha" aria-label="First player">${opt(A)}</select><span class="x">v</span><select id="h2hb" aria-label="Second player">${opt(B)}</select></section>${out}</main>`;
 }
 function backupScreen() {
   const np = Object.keys(store.players).length, ng = Object.keys(store.games).length;
@@ -590,6 +643,10 @@ function say(m, bad) { V.msg = m; V.msgBad = !!bad; render(); }
 function modal() {
   if (!V.ask) return '';
   const g = game(), q = V.ask;
+  if (q === 'finish' && g) {
+    const nd = g.rounds.filter((_, r) => complete(g, r)).length, last = g.rounds.length - 1;
+    return `<div class="modal" role="dialog" aria-modal="true"><div class="card"><h3>Finish game</h3><p>End the game after ${nd} round${nd === 1 ? '' : 's'}? The highest total wins.${!complete(g, last) ? ` Round ${last + 1} isn’t complete and will be left out.` : ''}</p><div class="row"><button class="btn ghost" data-act="noask">Keep playing</button><button class="btn" data-act="doask">Finish game</button></div></div></div>`;
+  }
   const txt = q === 'delete' ? 'Delete this finished game? It will be removed from wins and head-to-head records.' : 'Abandon this game? It will be deleted and won’t count towards any records.';
   return `<div class="modal" role="dialog" aria-modal="true"><div class="card"><h3>${q === 'delete' ? 'Delete game' : 'Abandon game'}</h3><p>${txt}</p><div class="row"><button class="btn ghost" data-act="noask">Keep it</button><button class="btn red" data-act="doask">${q === 'delete' ? 'Delete' : 'Abandon'}</button></div></div></div>`;
 }
@@ -655,7 +712,7 @@ document.addEventListener('click', e => {
   const act = el.dataset.act, g = game();
   switch (act) {
     case 'home': go({s: 'home'}); break;
-    case 'go': go({s: el.dataset.s}); break;
+    case 'go': go({s: el.dataset.s, f: V.f}); break;
     case 'setup': go({s: 'setup', m: el.dataset.m, n: null, seats: [], dealer: null}); break;
     case 'count': { const k = +el.dataset.v; const old = V.seats.filter(Boolean); V.n = k; V.seats = Array.from({length: k}, (_, i) => old[i] || null); V.dealer = null; render(); break; }
     case 'lastseats': { const last = Object.values(store.games).filter(x => x.module === V.m).sort((a, b) => (b.created || 0) - (a.created || 0))[0]; if (last) { V.n = last.seats.length; V.seats = last.seats.slice(); V.dealer = null; } render(); break; }
@@ -668,7 +725,7 @@ document.addEventListener('click', e => {
     case 'open': go({s: 'game', id: el.dataset.id, tab: 'round', r: null}); break;
     case 'tab': V.tab = el.dataset.t; render(); break;
     case 'goto': { const r = el.dataset.r; if (r === 'end') { V.r = null; V.tab = 'round'; } else { const ri = +r; if (!g || ri > firstOpen(g)) break; V.r = ri === firstOpen(g) ? null : ri; V.tab = 'round'; } V.selR = undefined; render(); if (act === 'goto' && el.closest('.next, tbody')) window.scrollTo(0, 0); break; }
-    case 'sel': { const p = +el.dataset.p; V.sel = V.sel === p ? null : p; scrollSel = true; render(); break; }
+    case 'sel': { const p = +el.dataset.p; V.sel = V.sel === p ? null : p; if (g && MOD(g).open && V.sel != null) { const v = g.rounds[curR(g)].sc[p]; V.buf = v == null ? '' : String(v); } scrollSel = true; render(); break; }
     case 'key': {
       if (!g || V.sel == null) break;
       const r = V.r == null ? firstOpen(g) : V.r, rd = MOD(g).rounds[r], f = rd.type === 'mis' ? 'taken' : 'bids';
@@ -685,7 +742,26 @@ document.addEventListener('click', e => {
     }
     case 'ask': V.ask = el.dataset.q; render(); break;
     case 'noask': V.ask = null; render(); break;
-    case 'doask': { const id = V.id; V.ask = null; go({s: 'home'}); if (id) del('games', id); break; }
+    case 'doask': {
+      if (V.ask === 'finish' && g) {
+        while (g.rounds.length > 1 && !complete(g, g.rounds.length - 1)) g.rounds.pop();
+        g.status = 'done'; g.finished = Date.now(); V.ask = null; V.r = null; V.sel = null; V.selR = undefined; V.tab = 'round'; window.scrollTo(0, 0); saveGame(g); break;
+      }
+      const id = V.id; V.ask = null; go({s: 'home'}); if (id) del('games', id); break;
+    }
+    case 'reopen': if (g) { g.status = 'active'; delete g.finished; g.rounds.push({sc: Array(n_(g)).fill(null)}); V.r = null; V.selR = undefined; saveGame(g); } break;
+    case 'addround': if (g) { g.rounds.push({sc: Array(n_(g)).fill(null)}); V.r = null; V.selR = undefined; window.scrollTo(0, 0); saveGame(g); } break;
+    case 'skey': {
+      if (!g || V.sel == null) break;
+      const r = curR(g), k = el.dataset.k; let b = V.buf || '';
+      if (k === 'neg') b = b.startsWith('-') ? b.slice(1) : '-' + b;
+      else if (k === 'back') b = b.slice(0, -1);
+      else if (b.replace('-', '').length < 6) b = (b === '0' ? '' : b === '-0' ? '-' : b) + k;
+      V.buf = b; g.rounds[r].sc[V.sel] = /^-?\d+$/.test(b) ? parseInt(b, 10) : null; V.r = r; V.selR = r;
+      saveGame(g); break;
+    }
+    case 'snext': { if (!g) break; const r = curR(g); V.sel = nextEmpty(g, r, V.sel); V.buf = ''; V.r = r; V.selR = r; scrollSel = true; render(); break; }
+    case 'filt': V.f = el.dataset.f === 'all' ? null : el.dataset.f; render(); break;
     case 'edit': V.edit = el.dataset.id; render(); break;
     case 'noedit': V.edit = null; render(); break;
     case 'dl': {
