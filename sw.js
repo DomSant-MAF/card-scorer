@@ -1,7 +1,8 @@
 // Offline support for Card scores.
 // Bump VERSION whenever any file changes, so phones pick up the new copy.
-const VERSION = 'card-scores-v8';
-const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './nunito.woff2'];
+const VERSION = 'card-scores-v9';
+const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './nunito.woff2', './app.css',
+  './js/core.js', './js/rounds.js', './js/games/clag.js', './js/games/sets.js', './js/games/cribbage.js', './js/screens.js', './js/app.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

@@ -22,7 +22,7 @@ Scores and players are saved in the browser on that device. Each browser keeps i
 
 - **Sets:** 2 to 5 players and as many rounds as you like. Enter each player's score every round, then press **Finish game** when you stop. The highest total wins.
 
-- **Cribbage:** 2 or 3 players, or 4 as two pairs of partners (seats 1 and 3 against seats 2 and 4). Play to 121 or 61. Each player or team has a lane on the board: tap a hole to move the front peg there, or type the points, then confirm. The app tracks the deal and crib, ends the game the moment someone reaches the target, and announces skunks. At the end you can turn the game into a best of 3, 5 or 7 match; the loser of each game deals first in the next. **Chart** shows each side's total after every hand, and **Guide** lists every way to score in each phase.
+- **Cribbage:** 2 or 3 players, or 4 as two pairs of partners (seats 1 and 3 against seats 2 and 4). Play to 121 or 61. The board is shaped like a real one: each player or team has a track that runs up one column and back down the other, 60 holes in fives. A game to 121 goes round twice and a game to 61 goes round once. Tap a hole to move the front peg there, or type the points, then confirm. On the second lap a "2" shows on the peg. The app tracks the deal and crib, ends the game the moment someone reaches the target, and announces skunks. At the end you can turn the game into a best of 3, 5 or 7 match; the loser of each game deals first in the next. **Chart** shows each side's total after every hand, and **Guide** lists every way to score in each phase.
 
 Records and head-to-head can be filtered by game.
 
@@ -36,10 +36,46 @@ Records and head-to-head can be filtered by game.
 
 | File | Purpose |
 |---|---|
-| `index.html` | The whole app: game modules, scoring, screens and storage |
+| `index.html` | The page. It loads the files below in order |
+| `app.css` | All the styles |
+| `js/core.js` | Shared helpers: storage, player names and colours, and the game registry |
+| `js/rounds.js` | Shared kit for round-by-round games: totals, standings, round strip, results, scoreboard, chart data |
+| `js/games/clag.js` | Clag |
+| `js/games/sets.js` | Sets |
+| `js/games/cribbage.js` | Cribbage, including the board |
+| `js/screens.js` | Screens shared by every game: home, new game, game frame, chart, records, head to head, players, backup |
+| `js/app.js` | Drawing the screen, button handling and start-up |
 | `sw.js` | Offline support. **Change `VERSION` in it whenever any file changes**, so installed copies update |
 | `manifest.webmanifest` | App name, icon and how it opens when installed |
 | `icon-*.png`, `apple-touch-icon.png` | Home Screen icons |
 | `nunito.woff2` | The Nunito font (SIL Open Font License), stored with the app so it looks the same offline |
 
 Installed copies pick up a new version the next time they're opened with a connection.
+
+## Adding a game
+
+Each game is one file in `js/games/` that calls `register({...})`. Shared code never checks which game it is running; it only asks the game. To add one:
+
+1. Create `js/games/<name>.js`.
+2. Add a `<script>` line for it in `index.html` (before `screens.js`) and add the file to `FILES` in `sw.js`.
+3. Bump `VERSION` in `sw.js`.
+
+The fields a game gives `register`:
+
+| Field | What it is |
+|---|---|
+| `id`, `name`, `min`, `max` | Saved id, display name, and the fewest and most players |
+| `color`, `icon`, `short`, `blurb` | Home tile colour, suit symbol, two-line tile text, and the description on the New game screen |
+| `dealQ`, `dealHint` | How the first dealer is chosen |
+| `options` | Optional choices on the New game screen, e.g. Cribbage's `{key: 'target', label: 'Play to', choices: [121, 61]}` |
+| `seatNote(n)` | Optional seating advice, e.g. partners sit opposite |
+| `create(n, options)` | The game's own saved fields, e.g. its empty rounds |
+| `totals(g)` | One total per seat: records, head to head and the home screen use it |
+| `update(g)` | Optional: mark the game finished before it's saved |
+| `progress(g)`, `subtitle(g)` | Home "Carry on" line and the header line |
+| `tabs(g)`, `view(g, tab)` | The game's tabs and what each one shows. A `'chart'` tab is drawn for you |
+| `unit`, `series(g)` | "round" or "hand", and the chart's data |
+| `actions` | The game's own buttons, by their `data-act` name |
+| `modal(g, question)` | Optional pop-up questions, e.g. Sets' Finish game |
+
+**Round-by-round games** (like Clag and Sets) wrap their fields in `roundGame({...})` from `js/rounds.js`. Then they only need `rounds(g)`, `entries(g, r)`, `pts(g, r, p)`, `complete(g, r)`, `play(g)` (the round entry screen), `cell(g, r, p)` and `legend` (the scoreboard). Totals, standings, the round strip, results, the scoreboard, the chart and the home and header lines come from the kit. A new game where everyone writes down a score each round can start as a copy of `sets.js`.
