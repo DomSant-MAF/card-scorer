@@ -130,6 +130,7 @@ function records() {
   return `<header class="top hd"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Records<small>Finished ${fname()}</small></h1><button class="ib" data-act="go" data-s="h2h">Head to head</button></header>
   <main>${fbar()}${!shown.length ? `<p class="empty">No finished ${esc(fname())} yet.</p>` : ''}${shown.length ? `<table class="rec stack"><thead><tr><th>Player</th><th>Wins</th><th>Played</th><th>Win rate</th><th>Average</th><th>Best</th></tr></thead><tbody>${shown.map(p => { const s = S[p.id]; return `<tr><td><b>${esc(pname(p.id))}</b></td><td class="n">${s.wins}</td><td class="n">${s.played}</td><td class="n">${s.played ? Math.round(100 * s.wins / s.played) + '%' : '–'}</td><td class="n">${s.played ? Math.round(s.sum / s.played) : '–'}</td><td class="n">${s.best ?? '–'}</td></tr>`; }).join('')}</tbody></table>
   <p class="mut" style="font-size:14px;margin-top:10px">Shared wins count as a win for each player. Abandoned games don’t count. Players appear once they’ve finished a game.</p>` : ''}
+  ${Object.values(MODULES).filter(M => M.stats && (!V.f || V.f === M.id)).map(M => M.stats()).join('')}
   <p style="margin-top:16px"><button class="btn ghost w" data-act="go" data-s="players">Edit players</button></p></main>`;
 }
 function h2h() {

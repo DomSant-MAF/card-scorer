@@ -30,7 +30,7 @@ A web app can't keep a file in iCloud open in the background, so syncing is a bu
 
 ## Games
 
-- **Clag:** 3 to 5 players and 25 rounds: 1 up to 10, Half blind, Blind, No trumps, Misère (with and without trumps), then 10 back down to 1. A correct call scores 10 plus 2 per trick called, and a missed call scores 0. In the Misère rounds a player scores +10 for taking no tricks, otherwise −2 per trick taken.
+- **Clag:** 3 to 5 players and 25 rounds: 1 up to 10, Half blind, Blind, No trumps, Misère (with and without trumps), then 10 back down to 1. A correct call scores 10 plus 2 per trick called, and a missed call scores 0. In the Misère rounds a player scores +10 for taking no tricks, otherwise −2 per trick taken. Each round, the trump suit is picked before anyone calls (except in No trumps and Misère, no trumps); tap the suit badge to change it. The scoreboard shows each round's trumps, and Records shows how often each suit has been trumps.
 
 - **Sets:** 2 to 5 players and as many rounds as you like. Enter each player's score every round, then press **Finish game** when you stop. The highest total wins.
 

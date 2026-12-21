@@ -278,3 +278,27 @@ textarea{width:100%;min-height:120px;border-radius:18px;border:2px solid var(--l
 .how code{font-size:14px;background:#fff;border-radius:6px;padding:1px 5px}
 .quick .dot{width:9px;height:9px;border-radius:50%;background:var(--r);display:inline-block;margin-left:2px}
 main>.msg:first-child{margin:0 0 14px}
+/* Clag trumps */
+.rtags{display:flex;gap:8px;align-items:center}
+.tchip{border:2px solid var(--ink);background:#fff;border-radius:16px;padding:6px 12px;font-weight:900;font-size:15px;white-space:nowrap}.tchip.r{color:var(--r);border-color:var(--r)}
+.trumps{background:var(--soft);border-radius:22px;padding:14px;margin:10px 0 12px}.trumps p{margin:0 0 10px}
+.suits{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.suits button{height:86px;border-radius:20px;border:3px solid transparent;background:#fff;font-size:40px;line-height:1;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.suits button small{font-size:13px;font-weight:900}.suits button.r{color:var(--r)}.suits button.on{border-color:currentColor}
+.locked{opacity:.45;pointer-events:none}
+.tsuit{margin-left:3px;font-size:15px;color:var(--ink)}.tsuit.r{color:var(--r)}
+.sb tr.fut .tsuit{opacity:.5}.sb tr.cur .tsuit{color:#fff}
+.suitstats{margin-top:22px}.sst{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}
+.sst>div{position:relative;overflow:hidden;background:var(--soft);border-radius:18px;padding:12px 10px 16px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.sst .sym{font-size:34px;line-height:1}.sst .r .sym{color:var(--r)}.sst b{font-size:24px}.sst .mut{font-size:13px}
+.sst i{position:absolute;left:0;bottom:0;height:6px;background:var(--ink)}.sst .r i{background:var(--r)}.sst .top{box-shadow:inset 0 0 0 3px var(--gold)}
+/* scoreboard: a strong frame around the names, totals and round column */
+.sb thead tr:last-child>*{border-bottom:3px solid var(--ink)}
+.sb tfoot tr:first-child>*{border-top:3px solid var(--ink)}
+.sb tr>th:first-child{border-right:3px solid var(--ink);background:#e4e7ee;white-space:nowrap;min-width:48px;padding:0 6px}
+.sb thead th{background:#e4e7ee}.sb thead tr:first-child>*{border-top:2px solid var(--ink)}
+.sb tr>:first-child{border-left:2px solid var(--ink)}.sb tr>:last-child{border-right:2px solid var(--ink)}
+.sb tfoot tr:last-child>*,.sb tbody tr:last-child>*{border-bottom:2px solid var(--ink)}
+.sb tr.cur>th:first-child{background:var(--r);color:#fff}
+.sb thead td{background:#eef0f4}
+.sico{width:1em;height:1em;display:inline-block;vertical-align:-.12em}.tsuit .sico{width:.85em;height:.85em}

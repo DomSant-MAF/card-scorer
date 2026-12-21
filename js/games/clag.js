@@ -13,6 +13,21 @@
   for (let i = 10; i >= 1; i--) ROUNDS.push(R(String(i), i, 'bid', `Round ${i}`, normal(i)));
   const L = ROUNDS.length;
   const isMis = r => ROUNDS[r].type === 'mis';
+  /* trumps: picked each round before anyone calls (not in No trumps or Misère, no trumps) */
+  /* suits are drawn, not typed, so no phone turns the heart into an emoji */
+  const ico = d => `<svg class="sico" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="${d}"/></svg>`;
+  const SUITS = [
+    ['S', ico('M12 2C9 5 4 8.6 4 13.2a4 4 0 0 0 6.9 2.8L10 21.5h4l-.9-5.5a4 4 0 0 0 6.9-2.8C20 8.6 15 5 12 2z'), 'Spades'],
+    ['H', ico('M12 21.3C7.6 17.6 3 14 3 9.1A4.9 4.9 0 0 1 12 6.4a4.9 4.9 0 0 1 9 2.7c0 4.9-4.6 8.5-9 12.2z'), 'Hearts'],
+    ['D', ico('M12 2l7.5 10L12 22 4.5 12z'), 'Diamonds'],
+    ['C', ico('M12 2.5a4.3 4.3 0 0 0-3.9 6.1A4.3 4.3 0 1 0 10.6 16L10 21.5h4l-.6-5.5a4.3 4.3 0 1 0 2.5-7.4A4.3 4.3 0 0 0 12 2.5z'), 'Clubs']];
+  const suit = k => SUITS.find(x => x[0] === k);
+  const red = k => k === 'H' || k === 'D';
+  const hasTrump = r => !['NT', 'MWo'].includes(ROUNDS[r].label);
+  /* calls wait for the trump suit; rounds already started (or from before suits were kept) don't */
+  const locked = (g, r) => r < L && hasTrump(r) && !g.rounds[r].trump && clag.entries(g, r).every(v => v == null);
+  const suitTag = k => k ? `<span class="tsuit ${red(k) ? 'r' : ''}" title="${suit(k)[2]} trumps">${suit(k)[1]}</span>` : '';
+  const picker = (g, r) => `<div class="trumps"><p><b>What’s trumps?</b> Turn up the trump card, then tap its suit.</p><div class="suits">${SUITS.map(([k, sym, nm]) => `<button data-act="trump" data-v="${k}" class="${red(k) ? 'r' : ''} ${g.rounds[r].trump === k ? 'on' : ''}" aria-label="${nm}">${sym}<small>${nm}</small></button>`).join('')}</div></div>`;
 
   /* the round being entered: calls (or tricks taken in Misère), then ✓/✗ */
   function play(g) {
@@ -20,6 +35,8 @@
     if (V.r == null && fo >= L) return results(g);
     const r = V.r == null ? fo : V.r, rd = ROUNDS[r], x = g.rounds[r], mis = isMis(r);
     enterRound(g, r);
+    const lock = locked(g, r), pick = lock || (V.trumpEdit === r && hasTrump(r));
+    if (lock) V.sel = null;
     const o = orderOf(g, r), d = dealerOf(g, r), arr = mis ? x.taken : x.bids, s = sum(arr), allIn = arr.every(v => v != null);
     const ok = mis ? allIn && s === rd.cards : allIn && s !== rd.cards;
     let cls = '', right = '';
@@ -49,11 +66,11 @@
       next = `<p class="next"><button class="btn w" data-act="goto" data-r="${nf >= L ? 'end' : nf}">${nf >= L ? 'See final results' : r === nf - 1 || V.r == null ? 'Next round: ' + esc(ROUNDS[nf].name) + ' →' : 'Back to round ' + (nf + 1) + ' →'}</button></p>`;
     } else if (!mis && ok) next = `<p class="mut" style="margin-top:10px">After the hand, mark each player ✓ if they won exactly what they called.</p>`;
     return roundFrame(g, r, `
-      <div class="rh"><h2>${esc(rd.name)}</h2><span class="cards">${rd.cards} card${rd.cards > 1 ? 's' : ''}</span></div>
+      <div class="rh"><h2>${esc(rd.name)}</h2><span class="rtags">${x.trump && hasTrump(r) ? `<button class="tchip ${red(x.trump) ? 'r' : ''}" data-act="trumpedit" aria-label="${suit(x.trump)[2]} are trumps. Change">${suit(x.trump)[1]} ${suit(x.trump)[2]}</button>` : ''}<span class="cards">${rd.cards} card${rd.cards > 1 ? 's' : ''}</span></span></div>
       <p class="note">Round ${r + 1} of ${L}${mis ? ' · <span class="mis-tag">no calling</span>' : ''}. ${esc(rd.note)}</p>
       <p><b>${esc(pname(g.seats[d]))}</b> deals · <b>${esc(pname(g.seats[o[0]]))}</b> ${mis ? 'leads' : 'calls first'}</p>
-      <div class="counter ${cls}"><span>${mis ? 'Tricks taken' : 'Called'} <b>${s}</b> of ${rd.cards}</span><span>${right}</span></div>
-      ${err}${rows}${next}`, pad);
+      ${pick ? picker(g, r) : ''}${lock ? '' : `<div class="counter ${cls}"><span>${mis ? 'Tricks taken' : 'Called'} <b>${s}</b> of ${rd.cards}</span><span>${right}</span></div>`}
+      ${err}<div class="${lock ? 'locked' : ''}">${rows}</div>${next}`, pad);
   }
 
   const clag = roundGame({
@@ -83,10 +100,27 @@
       return [`${!isMis(r) && x.made[p] === false ? 'miss' : ''} ${pt < 0 ? 'neg' : ''}`,
         `<div class="c"><span class="b">${isMis(r) ? (v == null ? '' : v + 't') : (v ?? '')}</span><span class="s">${pt == null ? '' : pt}</span></div>`];
     },
-    legend: 'Each cell shows the call, then the points. Red marks a missed call or minus points, and “t” in Misère rounds is tricks taken.',
+    legend: 'Each cell shows the call, then the points. The suit beside each round is trumps. Red marks a missed call or minus points, and “t” in Misère rounds is tricks taken.',
+    rowHead: (g, r) => esc(ROUNDS[r].label) + (hasTrump(r) ? suitTag(g.rounds[r].trump) : ''),
+    /* Records: how often each suit has been trumps, across every Clag game */
+    stats() {
+      const n = {S: 0, H: 0, D: 0, C: 0};
+      Object.values(store.games).filter(g => g.module === 'tricks').forEach(g => g.rounds.forEach(x => { if (n[x.trump] != null) n[x.trump]++; }));
+      const all = n.S + n.H + n.D + n.C, top = Math.max(...Object.values(n));
+      return `<section class="suitstats"><h3>Clag trump suits</h3>${all ? `<p class="mut">Rounds played with each suit as trumps, in every Clag game (${all} round${all === 1 ? '' : 's'} so far).</p>
+        <div class="sst">${SUITS.map(([k, sym, nm]) => `<div class="${red(k) ? 'r' : ''} ${n[k] === top ? 'top' : ''}"><span class="sym">${sym}</span><b>${n[k]}</b><span class="mut">${nm}<br>${Math.round(100 * n[k] / all)}%</span><i style="width:${100 * n[k] / (top || 1)}%"></i></div>`).join('')}</div>` : `<p class="empty">Trump suits show here once they’ve been recorded in a Clag game.</p>`}</section>`;
+    },
     actions: {
+      sel(g, el) { if (!locked(g, curR(g))) ROUND_ACTIONS.sel(g, el); },
+      trump(g, el) {
+        const r = curR(g);
+        g.rounds[r].trump = el.dataset.v; V.trumpEdit = null; V.r = V.r == null ? null : r; V.selR = r;
+        if (V.sel == null) V.sel = nextEmpty(g, r, null);
+        scrollSel = true; saveGame(g);
+      },
+      trumpedit(g) { const r = curR(g); V.trumpEdit = V.trumpEdit === r ? null : r; render(); },
       key(g, el) {
-        if (V.sel == null) return;
+        if (V.sel == null || locked(g, curR(g))) return;
         const r = curR(g);
         clag.entries(g, r)[V.sel] = +el.dataset.v;
         V.sel = nextEmpty(g, r, V.sel); V.r = r; V.selR = r; scrollSel = true;

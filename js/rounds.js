@@ -60,7 +60,7 @@ function boardTab(g) {
   const rows = rlist(g).map((rd, r) => {
     const d = dealerOf(g, r);
     const cells = g.seats.map((_, p) => { const [cls, inner] = M.cell(g, r, p); return `<td class="${p === d ? 'dl' : ''} ${cls}">${inner}</td>`; }).join('');
-    return `<tr data-act="goto" data-r="${r}" class="${seps.includes(r) ? 'sep' : ''} ${r > fo ? 'fut' : ''} ${r === cur && !complete(g, r) ? 'cur' : ''}"><th>${esc(rd.label)}</th>${cells}</tr>`;
+    return `<tr data-act="goto" data-r="${r}" class="${seps.includes(r) ? 'sep' : ''} ${r > fo ? 'fut' : ''} ${r === cur && !complete(g, r) ? 'cur' : ''}"><th>${M.rowHead ? M.rowHead(g, r) : esc(rd.label)}</th>${cells}</tr>`;
   }).join('');
   return `<div class="scroll"><table class="sb"><thead><tr><th></th>${head}</tr><tr><th>Place</th>${rk.map(v => `<td><b>${place(v, rk)}</b></td>`).join('')}</tr>${tot}</thead><tbody>${rows}</tbody><tfoot>${tot}</tfoot></table></div>
   <p class="legend">${M.legend} Grey shading marks the dealer. Tap a played round to change it.</p>`;
