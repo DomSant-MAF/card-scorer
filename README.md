@@ -14,7 +14,7 @@ Open it once while you have a connection. After that it opens and works with no 
 
 ## Where scores are kept
 
-Scores and players are saved in the browser on that device. Each browser keeps its own copy, so Safari and Chrome don't share scores. To move records or keep a safe copy, use **Sync** on the home screen (see above), or **Save backup file**, to save a file or copy the text, then **Restore** on the other device.
+Scores and players are saved in the browser on that device. Each browser keeps its own copy, so Safari and Chrome don't share scores. To move records or keep a safe copy, use **Sync** (below), or save a backup file or copy the backup text and use **Restore** on the other device.
 
 ## Sync between your phone and iPad
 
