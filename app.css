@@ -271,3 +271,10 @@ textarea{width:100%;min-height:120px;border-radius:18px;border:2px solid var(--l
 @media(min-width:700px){.keys{gap:10px}.keys button{height:72px;border-radius:24px;font-size:28px}.keys.skeys{grid-template-columns:repeat(12,minmax(0,1fr))}.keys.ckeys{grid-template-columns:repeat(11,minmax(0,1fr))}.pad p{font-size:19px}.pad .btn,.cbtns .btn{min-height:58px;font-size:19px}}
 /* iPad and up: the board is tall and thin, so fit it to the screen height too */
 @media(min-width:700px){.cbsvg{width:min(100%,440px,calc((100vh - 215px) * var(--ar)));width:min(100%,440px,calc((100dvh - 215px) * var(--ar)))}}
+/* sync */
+.sync{background:var(--g2);border-radius:22px;padding:16px}
+.sync .step{background:#fff;border-radius:16px;padding:12px 14px;margin:0 0 10px;line-height:1.4}
+.how{margin-top:12px}.how summary{font-weight:900;cursor:pointer;color:var(--gd)}.how ol{padding-left:22px;margin:10px 0}.how li{margin-bottom:6px}
+.how code{font-size:14px;background:#fff;border-radius:6px;padding:1px 5px}
+.quick .dot{width:9px;height:9px;border-radius:50%;background:var(--r);display:inline-block;margin-left:2px}
+main>.msg:first-child{margin:0 0 14px}

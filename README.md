@@ -14,7 +14,19 @@ Open it once while you have a connection. After that it opens and works with no 
 
 ## Where scores are kept
 
-Scores and players are saved in the browser on that device. Each browser keeps its own copy, so Safari and Chrome don't share scores. To move records or keep a safe copy, use **Backup** on the home screen to save a file or copy the text, then **Restore** on the other device.
+Scores and players are saved in the browser on that device. Each browser keeps its own copy, so Safari and Chrome don't share scores. To move records or keep a safe copy, use **Sync** on the home screen (see above), or **Save backup file**, to save a file or copy the text, then **Restore** on the other device.
+
+## Sync between your phone and iPad
+
+Tap **Sync** on the home screen. The two devices share one file, `card-scores-sync.json`, in iCloud Drive.
+
+1. **First time, on the device that has your scores:** tap *No sync file yet? Save one now*, choose **Save to Files**, then **iCloud Drive**.
+2. **Each time after, on either device:** tap **Sync now** and pick the file. The app combines it with that device's scores.
+3. Then tap **Save sync file**, choose **Save to Files**, pick the same folder and **Replace** the old file.
+
+Where a game or a player's name or colour was changed on both devices, the most recent change wins. Deleted games and players are deleted on the other device too. If the same person was added on both devices, they are joined into one player. A red dot on the Sync button means this device has changes the file hasn't got yet.
+
+A web app can't keep a file in iCloud open in the background, so syncing is a button press rather than automatic.
 
 ## Games
 
@@ -43,6 +55,7 @@ Records and head-to-head can be filtered by game.
 | `js/games/clag.js` | Clag |
 | `js/games/sets.js` | Sets |
 | `js/games/cribbage.js` | Cribbage, including the board |
+| `js/sync.js` | Sync with the shared iCloud Drive file, backup and restore |
 | `js/screens.js` | Screens shared by every game: home, new game, game frame, chart, records, head to head, players, backup |
 | `js/app.js` | Drawing the screen, button handling and start-up |
 | `sw.js` | Offline support. **Change `VERSION` in it whenever any file changes**, so installed copies update |

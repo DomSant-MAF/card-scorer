@@ -39,19 +39,21 @@ const pvc = c => `--c:${c};--f:${fgOf(c)};--t:${txtOf(c)}`;
 const pv = id => pvc(pc(id));
 
 /* ---------- storage: kept on this device ---------- */
-const store = {players: {}, games: {}};
+/* deleted: when each removed game or player went, so a sync can remove it on the other device too.
+   alias: players joined after the same person was added on two devices (old id → kept id). */
+const store = {players: {}, games: {}, deleted: {players: {}, games: {}}, alias: {}};
 const LSK = 'cardscores:v1', VK = 'cardscores:view';
 let saveOk = true;
 try {
   const d = JSON.parse(localStorage.getItem(LSK) || 'null');
-  if (d) { Object.assign(store.players, d.players || {}); Object.assign(store.games, d.games || {}); }
+  if (d) { Object.assign(store.players, d.players || {}); Object.assign(store.games, d.games || {}); Object.assign(store.deleted.players, (d.deleted || {}).players); Object.assign(store.deleted.games, (d.deleted || {}).games); Object.assign(store.alias, d.alias); }
 } catch (e) {}
 const lsSave = () => {
-  try { localStorage.setItem(LSK, JSON.stringify({players: store.players, games: store.games})); saveOk = true; }
+  try { localStorage.setItem(LSK, JSON.stringify({players: store.players, games: store.games, deleted: store.deleted, alias: store.alias})); saveOk = true; }
   catch (e) { saveOk = false; }
 };
 function put(col, obj) { obj.updated = Date.now(); store[col][obj.id] = obj; lsSave(); render(); }
-function del(col, id) { delete store[col][id]; lsSave(); render(); }
+function del(col, id) { delete store[col][id]; store.deleted[col][id] = Date.now(); lsSave(); render(); }
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 /* ---------- names: show the first name, adding just enough of the second name to tell

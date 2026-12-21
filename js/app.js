@@ -101,6 +101,7 @@ document.addEventListener('click', e => {
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
       say('Backup file saved. On iPhone it goes to Files → Downloads.'); break;
     }
+    case 'syncsave': saveSyncFile(); break;
     case 'copybk': navigator.clipboard.writeText(backupJSON()).then(() => say('Backup copied. Paste it into Notes or an email to keep it.'), () => say('Couldn’t copy. Use Save backup file instead.', true)); break;
     case 'restoretext': { const t = $('#restoretext').value.trim(); if (t) restore(t); else say('Paste backup text into the box first.', true); break; }
     case 'rmplayer': { const id = el.dataset.id; V.edit = null; del('players', id); break; }
@@ -142,6 +143,7 @@ document.addEventListener('submit', e => {
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'syncfile' && e.target.files[0]) { e.target.files[0].text().then(syncFrom, () => say('Couldn’t read that file.', true)); return; }
   if (e.target.id === 'restorefile' && e.target.files[0]) { e.target.files[0].text().then(restore, () => say('Couldn’t read that file.', true)); return; }
   if (e.target.id === 'h2ha' || e.target.id === 'h2hb') { V[e.target.id === 'h2ha' ? 'a' : 'b'] = e.target.value || null; e.target.blur(); render(); }
 });

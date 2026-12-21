@@ -2,7 +2,7 @@
    records, head to head, players, backup and the pop-up questions. */
 
 function statusLine() {
-  return saveOk ? `<p class="status ok"><i></i>Saved on this device. Works with no signal. Use Backup to keep a copy elsewhere.</p>`
+  return saveOk ? `<p class="status ok"><i></i>Saved on this device. Works with no signal. Use Sync to share scores with your other devices.</p>`
     : `<p class="status warn"><i></i>This browser isn’t letting the app save (private browsing?). Use a normal window or the Home Screen app.</p>`;
 }
 function home() {
@@ -20,7 +20,7 @@ function home() {
   return `<header class="top hd"><h1 class="big"><small>Game night</small>Card scores</h1></header>
   <main class="wide"><div class="cols"><div>
     <section>${mods}</section>
-    <nav class="quick"><button class="btn" data-act="go" data-s="records">Records</button><button class="btn" data-act="go" data-s="h2h">Head to head</button><button class="btn ghost" data-act="go" data-s="backup">Backup</button></nav>
+    <nav class="quick"><button class="btn" data-act="go" data-s="records">Records</button><button class="btn" data-act="go" data-s="h2h">Head to head</button><button class="btn ghost" data-act="go" data-s="backup">Sync${syncInfo().at && unsynced() ? '<i class="dot" title="Changes not synced yet"></i>' : ''}</button></nav>
     </div><div>
     ${active.length ? `<section><h3>Carry on</h3><div class="list">${active.map(g => `<div class="sw"><button class="swdel" data-act="delgame" data-id="${g.id}" tabindex="-1">Delete</button><div class="swf">${carry(g)}</div></div>`).join('')}</div><p class="mut" style="font-size:14px;margin-top:8px">Swipe a game to the right to delete it.</p></section>` : ''}
     <section><h3>Finished games</h3>${fin.length ? `<div class="list">${fin.map(g => { const t = totals(g), mx = Math.max(...t); return inPool(g.seats, () => gi(g, `${esc(g.seats.filter((_, i) => t[i] === mx).map(id => pname(id)).join(' & '))} won ${esc(MOD(g).name)}`, `${fmtDate(g.finished)} · ${g.seats.length} players`)); }).join('')}</div>` : `<p class="empty">No finished games yet. Wins and head-to-head records build up from here.</p>`}</section>
@@ -179,37 +179,27 @@ function playersScreen() {
   <p class="mut" style="font-size:14px;margin-top:10px">Players without a finished game are kept here but don’t show on Records or Head to head.</p></main>`;
 }
 function backupScreen() {
-  const np = Object.keys(store.players).length, ng = Object.keys(store.games).length;
-  return `<header class="top"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Backup and restore</h1></header>
-  <main>
+  const np = Object.keys(store.players).length, ng = Object.keys(store.games).length, last = syncInfo().at;
+  return `<header class="top"><button class="ib" data-act="home" aria-label="Back">‹</button><h1>Sync and backup</h1></header>
+  <main>${V.msg ? `<p class="msg ${V.msgBad ? 'bad' : ''}" role="status">${esc(V.msg)}</p>` : ''}
+    <section class="sync"><h2>Sync with your other devices</h2>
+      <p class="mut">Keeps one file in iCloud Drive that your phone and iPad both use. ${last ? `This device last synced ${fmtDate(last)} at ${new Date(last).toLocaleTimeString(undefined, {hour: 'numeric', minute: '2-digit'})}${unsynced() ? ', and has changes since then' : ''}.` : 'This device hasn’t synced yet.'}</p>
+      ${V.syncSave ? `<div class="step"><b>Step 2 of 2:</b> save the file back to iCloud Drive so your other device gets these scores. Choose <b>Save to Files</b>, pick the same folder, and tap <b>Replace</b>.</div>
+      <button class="btn w" data-act="syncsave">Save sync file</button>` : `<label class="btn w" for="syncfile">Sync now: choose the sync file…</label><input type="file" id="syncfile" accept=".json,application/json,text/plain" hidden>
+      <p style="margin-top:10px"><button class="link" data-act="syncsave">No sync file yet? Save one now</button></p>`}
+      <details class="how"><summary>How it works</summary><ol>
+        <li><b>First time, on the device with your scores:</b> tap <i>Save one now</i>, choose <b>Save to Files</b>, then <b>iCloud Drive</b>. Keep the name <code>${SYNCF}</code>.</li>
+        <li><b>Each time after</b>, on either device: tap <b>Sync now</b> and pick that file. The app combines it with this device’s scores.</li>
+        <li>Then tap <b>Save sync file</b> and replace the old file, so the other device gets everything next time it syncs.</li></ol>
+        <p class="mut">Where a game or a player’s name or colour was changed on both devices, the most recent change wins. Games and players deleted on one device are deleted on the other. If the same person was added on both devices, they’re joined into one player.</p></details></section>
     <section><h2>Backup</h2><p class="mut">This device holds ${np} player${np === 1 ? '' : 's'} and ${ng} game${ng === 1 ? '' : 's'}. Scores live only in this browser, so keep a backup somewhere safe (Files, Notes or email) every so often.</p>
-      <div class="list"><button class="btn w" data-act="dl">Save backup file</button><button class="btn ghost w" data-act="copybk">Copy backup as text</button></div></section>
+      <div class="list"><button class="btn ghost w" data-act="dl">Save backup file</button><button class="btn ghost w" data-act="copybk">Copy backup as text</button></div></section>
     <section><h2>Restore</h2><p class="mut">Adds players and games from a backup. Anything already here is kept; where the same game is in both, the most recently changed copy wins.</p>
       <div class="list"><label class="btn ghost w" for="restorefile">Choose backup file…</label><input type="file" id="restorefile" accept=".json,application/json,text/plain" hidden>
       <textarea id="restoretext" placeholder="…or paste backup text here" aria-label="Backup text"></textarea><button class="btn ghost w" data-act="restoretext">Restore from pasted text</button></div></section>
-    ${V.msg ? `<p class="msg ${V.msgBad ? 'bad' : ''}">${esc(V.msg)}</p>` : ''}
   </main>`;
 }
-const backupJSON = () => JSON.stringify({app: 'card-scores', version: 1, saved: Date.now(), players: store.players, games: store.games});
-function restore(txt) {
-  let d;
-  try { d = JSON.parse(txt); } catch (e) { return say('That isn’t a backup: the text couldn’t be read.', true); }
-  if (!d || typeof d !== 'object' || !d.players || !d.games) return say('That isn’t a Card scores backup.', true);
-  let np = 0, ng = 0;
-  for (const [col, src] of [['players', d.players], ['games', d.games]]) {
-    for (const o of Object.values(src)) {
-      if (!o || typeof o.id !== 'string') continue;
-      if (col === 'players' && (typeof o.name !== 'string' || (o.last != null && typeof o.last !== 'string'))) continue;
-      if (col === 'games' && (!Array.isArray(o.seats) || !MODULES[o.module || 'tricks'] || !(Array.isArray(o.rounds) || Array.isArray(o.log)))) continue;
-      if (col === 'players' && o.color != null && !okHex(o.color)) delete o.color;
-      const cur = store[col][o.id];
-      if (!cur || (o.updated || 0) > (cur.updated || 0)) { store[col][o.id] = o; col === 'players' ? np++ : ng++; }
-    }
-  }
-  lsSave();
-  say(`Restored ${np} player${np === 1 ? '' : 's'} and ${ng} game${ng === 1 ? '' : 's'}.`);
-}
-function say(m, bad) { V.msg = m; V.msgBad = !!bad; render(); }
+function say(m, bad) { V.msg = m; V.msgBad = !!bad; render(); window.scrollTo(0, 0); }
 function modal() {
   if (!V.ask) return '';
   const g = game(), q = V.ask, box = (inner, label) => `<div class="modal" role="dialog" aria-modal="true"${label ? ` aria-label="${label}"` : ''}><div class="card">${inner}</div></div>`;
