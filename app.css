@@ -302,3 +302,9 @@ main>.msg:first-child{margin:0 0 14px}
 .sb tr.cur>th:first-child{background:var(--r);color:#fff}
 .sb thead td{background:#eef0f4}
 .sico{width:1em;height:1em;display:inline-block;vertical-align:-.12em}.tsuit .sico{width:.85em;height:.85em}
+/* funny comments after each round */
+.quip{position:relative;margin:14px 0 4px;background:var(--c);color:var(--f);border-radius:22px;padding:12px 16px 14px}
+.quip::after{content:"";position:absolute;left:28px;top:-9px;border:10px solid transparent;border-top:0;border-bottom-color:var(--c)}
+.quip .qh{display:block;font-size:13px;font-weight:900;opacity:.85;text-transform:uppercase;letter-spacing:.03em}
+.quip p{margin:4px 0 0;font-size:18px;line-height:1.35;font-weight:800}.quip b{font-weight:900;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.hline+.quip,.quip+.hline{margin-top:12px}

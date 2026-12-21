@@ -38,6 +38,8 @@ A web app can't keep a file in iCloud open in the background, so syncing is a bu
 
 Records and head-to-head can be filtered by game.
 
+When a round is complete (or, in Cribbage, when the next hand starts), a speech bubble in the player's colour either praises that round's best scorer or teases the worst. The 130 comments are in `js/quips.js`, so more can be added to either list. The same round always shows the same comment, and a game works through the whole list before repeating one.
+
 ## Players
 
 - New players need a first and a second name, and pick a colour from the palette. Each colour belongs to one player at a time and follows them through every game. Players added before colours existed are asked to pick one the next time they start a game.
@@ -51,6 +53,7 @@ Records and head-to-head can be filtered by game.
 | `index.html` | The page. It loads the files below in order |
 | `app.css` | All the styles |
 | `js/core.js` | Shared helpers: storage, player names and colours, and the game registry |
+| `js/quips.js` | The funny comments after each round, shared by every game |
 | `js/rounds.js` | Shared kit for round-by-round games: totals, standings, round strip, results, scoreboard, chart data |
 | `js/games/clag.js` | Clag |
 | `js/games/sets.js` | Sets |

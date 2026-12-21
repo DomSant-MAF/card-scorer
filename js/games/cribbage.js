@@ -129,7 +129,9 @@
         <div class="keys ckeys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'back'].map(k => `<button data-act="ckey" data-k="${k}" aria-label="${k === 'back' ? 'Delete digit' : k}">${k === 'back' ? '⌫' : k}</button>`).join('')}</div>
         <div class="row cbtns"><button class="btn ghost" data-act="ccancel">Cancel</button><button class="btn" data-act="cok" ${n ? '' : 'disabled'}>Confirm</button></div></div>`;
     }
-    const info = done ? result(g, st) : `<div class="hline"><p><b>Hand ${h + 1}</b> · ${esc(pname(g.seats[d]))} deals and has the crib · ${esc(pname(g.seats[first]))} counts first</p><div class="row"><button class="btn ghost" data-act="cundo" ${(g.log || []).length ? '' : 'disabled'}>Undo</button><button class="btn" data-act="cnext">Next hand →</button></div></div>
+    /* the funny comment for the hand just finished, shown through the next hand */
+    const last = !done && h > 0 ? quip(g, h - 1, st.S.map((_, s) => sum(st.hands[h - 1].filter(m => m.s === s).map(m => m.n))), s => ({name: (st.S[s].length > 1 ? 'Team ' : '') + sideName(g, s), col: sideCol(g, s)}), 'Last hand') : '';
+    const info = done ? result(g, st) : `${last}<div class="hline"><p><b>Hand ${h + 1}</b> · ${esc(pname(g.seats[d]))} deals and has the crib · ${esc(pname(g.seats[first]))} counts first</p><div class="row"><button class="btn ghost" data-act="cundo" ${(g.log || []).length ? '' : 'disabled'}>Undo</button><button class="btn" data-act="cnext">Next hand →</button></div></div>
       ${V.side == null ? `<p class="mut hint">${V.cmsg ? esc(V.cmsg) : 'Tap a hole in your track to move your front peg there, or tap your name to type points.'}</p>` : ''}`;
     return `<div class="rt"><aside class="rside">${strip_(g, st, done, ds)}${pad}</aside>
     <section class="rmain">${info}<div class="cboard">${board(g, st)}</div>${pad}${footer(g)}</section></div>`;

@@ -70,7 +70,7 @@
       <p class="note">Round ${r + 1} of ${L}${mis ? ' · <span class="mis-tag">no calling</span>' : ''}. ${esc(rd.note)}</p>
       <p><b>${esc(pname(g.seats[d]))}</b> deals · <b>${esc(pname(g.seats[o[0]]))}</b> ${mis ? 'leads' : 'calls first'}</p>
       ${pick ? picker(g, r) : ''}${lock ? '' : `<div class="counter ${cls}"><span>${mis ? 'Tricks taken' : 'Called'} <b>${s}</b> of ${rd.cards}</span><span>${right}</span></div>`}
-      ${err}<div class="${lock ? 'locked' : ''}">${rows}</div>${next}`, pad);
+      ${err}<div class="${lock ? 'locked' : ''}">${rows}</div>${roundQuip(g, r)}${next}`, pad);
   }
 
   const clag = roundGame({

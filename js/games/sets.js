@@ -30,7 +30,7 @@
       <p><b>${esc(pname(g.seats[d]))}</b> deals · <b>${esc(pname(g.seats[o[0]]))}</b> starts</p>
       <div class="counter ${left ? '' : 'good'}"><span>Scores entered <b>${n - left}</b> of ${n}</span><span>${left ? left + ' to go' : 'round complete'}</span></div>
       <p class="mut" style="font-size:14px;margin:0 0 6px;text-align:right">Running total →</p>
-      ${rows}${next}${fin}`, pad);
+      ${rows}${roundQuip(g, r)}${next}${fin}`, pad);
   }
 
   const sets = roundGame({
