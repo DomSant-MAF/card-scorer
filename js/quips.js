@@ -1,153 +1,181 @@
 /* Card scores · funny comments when a round (or cribbage hand) is in. Shared by every game.
-   {name} is swapped for the player (or "Team Dom & Abi"). Add more lines to either list. */
+   Each comment is about the round's best or worst scorer, and is picked from the list that fits
+   where they stand in the whole game after that round, so a good round for someone who is
+   losing overall is a comeback, not "the cards love you today".
+   {name}: the player (or "Team Dom & Abi"). {leader}: whoever is top of the game.
+   {gap}: points between the player and the top. Add more lines to any list. */
 const QUIPS = {
-  good: [
-    '{name} is on fire! Someone fetch a bucket of water.',
-    'Take a bow, {name}. That was card-playing art.',
-    '{name} has clearly been practising in secret.',
-    'Is {name} reading minds now? Asking for everyone else.',
-    'Somebody check {name}’s sleeves for extra aces.',
-    '{name} just made that look far too easy.',
-    'All hail {name}, ruler of this round!',
-    '{name} didn’t just win that round. They framed it.',
-    'Pure class from {name}. Chef’s kiss.',
-    '{name} is playing chess while everyone else plays snap.',
-    'Breaking news: {name} is unstoppable.',
-    'That round belongs in a museum, {name}.',
-    '{name}: cool, calm and collecting all the points.',
-    'Legend status unlocked for {name}.',
-    '{name} should be giving lessons after this.',
-    'Is it luck? Is it skill? With {name}, who can tell?',
-    'The cards love {name} today.',
-    '{name} has entered beast mode.',
-    'Someone stop {name} before it’s too late!',
-    'A round worthy of a trophy. Well played, {name}.',
-    '{name} is having the night of their life.',
-    'Points, points, glorious points. Nice one, {name}.',
-    '{name} makes winning look like a hobby.',
-    'Smooth as butter, {name}. Smooth as butter.',
-    '{name} just did a victory lap without leaving the chair.',
-    'If cards were music, {name} just played a symphony.',
+  /* best round, and top of the game (already leading, or the first round) */
+  leadGood: [
+    '{name} is on fire, and out in front. Someone fetch a bucket of water.',
+    'The cards love {name} today. Top of the table and staying there.',
+    '{name} is making leading look easy.',
+    'Top of the table and still scoring. Steady on, {name}.',
+    '{name} is the one to beat, and that round shows why.',
+    'Somebody check the leader’s sleeves for extra aces. Looking at you, {name}.',
+    'All hail {name}, still top of the pile!',
     '{name} has the golden touch tonight.',
-    'Nobody panic, but {name} might be a genius.',
-    'Round of applause for {name}, please!',
-    '{name} saw that coming a mile off.',
-    'Top of the class, {name}. Gold star.',
-    '{name} is cooking, and it smells like victory.',
-    'That was so good it should be against the rules, {name}.',
-    '{name} is the main character this round.',
-    'Every card did exactly what {name} told it to.',
-    '{name}, you absolute card shark.',
-    'Somebody write this down: {name} is brilliant.',
-    '{name} brought their A game. And their K, Q and J.',
-    'That’s how it’s done, folks. Take notes from {name}.',
-    '{name} is collecting points like stickers.',
-    'Rumour has it {name} can see through the cards.',
-    'The crowd goes wild for {name}!',
-    '{name} is in the zone and refuses to leave.',
-    'Flawless. Absolutely flawless, {name}.',
+    'Leading and still pulling away. Classic {name}.',
+    'Legend status: confirmed. {name} stays on top.',
+    '{name} is having the night of their life.',
+    'Points, points, glorious points. {name} keeps the top spot.',
+    'The crowd goes wild for the leader, {name}!',
+    '{name} is in the zone and refuses to leave the top spot.',
+    'Everyone else is playing for second place. Nice one, {name}.',
     '{name} is making the rest of the table nervous.',
-    'Respect. {name} came to play.',
-    '{name} ate their carrots: seeing every card clearly.',
-    '{name}: unstoppable, unshakeable and a little bit smug.',
-    'Who taught {name} to play like that? We want a word.',
-    'Champion behaviour from {name}.',
-    '{name} is on a roll. Somebody butter it.',
-    'Is there a cheat code? {name} seems to have found it.',
-    'The luck fairy has moved in with {name}.',
-    '{name} just turned an ordinary round into a highlight reel.',
-    'That was textbook, {name}. It’s going in the textbook.',
-    '{name} is officially the one to beat.',
-    'Big brain energy from {name}.',
-    '{name} played that like a seasoned pro.',
-    'Fireworks! {name} lit up the scoreboard.',
-    '{name} came, saw and conquered.',
-    'Hats off to {name}. All the hats.',
-    'Even the cards are impressed, {name}.',
-    '{name} has been touched by greatness. Or at least by good cards.',
-    'Somebody frame that round. {name} nailed it.',
-    '{name} is playing like the biscuits are on the line.'
+    'Rumour has it the leader, {name}, can see through the cards.',
+    'The luck fairy has moved in with {name}, and it shows on the scoreboard.',
+    'Top of the class, {name}. Gold star.',
+    '{name} is on a roll at the top. Somebody butter it.',
+    'Champion behaviour from our leader, {name}.',
+    '{name} brought their A game. And their K, Q and J.',
+    'Who taught {name} to play like that? The rest of the table wants a word.',
+    'Front-runner {name} just made that look far too easy.',
+    'Hats off to {name}: best round and best total.'
   ],
-  bad: [
+  /* best round, and level at the top with someone else */
+  jointGood: [
+    '{name} has a share of the lead. Now to make it all theirs.',
+    'Level at the top! {name} and company, it’s on.',
+    '{name} has caught up. It’s neck and neck at the top.',
+    'Joint first for {name}. Somebody has to blink first.',
+    '{name} is sharing the top spot. Sharing is caring, apparently.',
+    'Nothing between them! {name} is joint leader.',
+    'All square at the top, and {name} is in the mix.',
+    'Good round, {name}. Top spot, shared for now.',
+    '{name} pulls level. This is getting tense.',
+    'Joint leaders! {name} is not letting anyone get away.'
+  ],
+  /* best round, and it put them top of the game */
+  newLead: [
+    '{name} takes the lead! Everybody else, look sharp.',
+    'New leader alert: it’s {name}!',
+    'And just like that, {name} is top of the table.',
+    '{name} has climbed to the top. Enjoy the view!',
+    'All change at the top: {name} is in front.',
+    '{name} just snatched the lead. Cheeky.',
+    'Breaking news: {name} leads the game!',
+    'The crown has a new owner: {name}.',
+    '{name} has sneaked into first place. Did anyone see that coming?',
+    'Up, up and away. {name} goes top.',
+    'Watch out, everyone: {name} is out in front now.',
+    '{name} is the new leader. Let the gloating begin.',
+    'What a time to hit form. {name} takes first place!',
+    'Top spot secured. Well played, {name}.',
+    'From chasing to leading. Take a bow, {name}.'
+  ],
+  /* best round, but still behind in the game */
+  chaseGood: [
+    'Great round, {name}! Still {gap} behind {leader}, but the chase is on.',
+    'Is this the start of a comeback, {name}? It could be.',
+    '{name} is climbing. {leader}, watch your back.',
+    'Best round of the lot for {name}. Now do that a few more times.',
+    'That’s more like it, {name}! The gap to the top is {gap}.',
+    '{name} has woken up. Better late than never.',
+    'Look out, {leader}: {name} is coming for you.',
+    'A cracking round from {name}. The comeback starts here.',
+    '{name} just chipped away at the lead. {gap} to go.',
+    'Nice one, {name}! One good round down, a few more needed.',
+    '{name} is fighting back. {leader} won’t like this.',
+    'Top round for {name}. The table had better keep an eye on that.',
+    'There’s life in {name} yet!',
+    '{name} has remembered how to play. Excellent timing.',
+    'Good round, {name}. {gap} behind {leader} and closing.',
+    'Comeback mode: activated. Go on, {name}!',
+    '{name} won that round. Now for the rest of the game.',
+    'Keep that up, {name}, and {leader} will be sweating.',
+    'Best round for {name}. The leaderboard is getting interesting.',
+    '{name} is on the move. Next stop: the top.',
+    'Don’t count {name} out just yet.',
+    'Well played, {name}! The chase for {leader} is on.',
+    'Momentum is building for {name}.',
+    '{name} took that round. {gap} more and it’s all square.',
+    'Proof that {name} can do it. Now to catch {leader}.'
+  ],
+  /* worst round, but still top of the game */
+  leadBad: [
+    'A wobble at the top for {name}. Still in front, though.',
+    '{name} is still leading, but that round was a bit of a slip.',
+    'Even leaders have off days. Hang on in there, {name}.',
+    'Careful, {name}. The others are catching up.',
+    '{name} gave a few points back to the pack. Still top for now.',
+    'Not the best round for {name}, but the lead survives.',
+    'The leader stumbled! {name} is still in front, for now.',
+    'Uh-oh, {name}. The chasers smell blood.',
+    '{name} is still top, but that was a gift to everyone else.',
+    'A quiet round for the leader. Don’t get comfy, {name}.',
+    'Still in first place, {name}, but nobody’s impressed by that round.',
+    'Leading, yes. Convincing, no. Come on, {name}.',
+    '{name} took their foot off the gas. Still ahead, for now.',
+    'Top of the table, bottom of that round. Mixed fortunes for {name}.',
+    'The lead is safe this time, {name}. Don’t make a habit of that.'
+  ],
+  /* worst round, and it cost them the lead */
+  lostLead: [
+    'Oh no, {name}! That round cost the lead.',
+    '{name} has slipped off the top. {leader} leads now.',
+    'The crown has fallen. Sorry, {name}: {leader} is in front.',
+    '{name} was top. Was. {leader} has taken over.',
+    'Goodbye first place, {name}. Hello, {leader}.',
+    'That’s the lead gone, {name}. Time to win it back.',
+    '{name} dropped the lead faster than a hot potato.',
+    'All change at the top. {name} drops behind {leader}.',
+    '{name} let the lead slip. {gap} to win it back.',
+    'Plot twist! {name} is no longer leading.',
+    'Hand the crown to {leader}, {name}. For now.',
+    'The leader has been toppled. Chin up, {name}.'
+  ],
+  /* worst round, and behind in the game */
+  chaseBad: [
     'Oh {name}. Oh dear, oh dear.',
     '{name}, the cards would like a word.',
     'Don’t worry, {name}. Losing builds character. Lots of character.',
     '{name} is saving the good cards for later. Much later.',
-    'That round was a learning experience for {name}.',
-    'Somebody give {name} a hug. And maybe the rules.',
-    '{name} took the scenic route to nowhere.',
-    'Plot twist: {name} is playing a different game entirely.',
-    '{name}’s strategy: confuse everyone, especially {name}.',
-    'Not {name}’s finest hour. Or minute.',
-    '{name} has bravely volunteered to come last.',
-    'Points? {name} doesn’t need points. Probably.',
     'The cards have turned against {name}. Mutiny!',
-    '{name} was robbed! Probably by the deck.',
-    'Let’s call that a warm-up round, {name}.',
-    '{name} is lulling everyone into a false sense of security. Surely.',
     'Even the dealer feels sorry for {name}.',
     '{name}, have you tried turning your cards off and on again?',
     'That round was about as useful as a chocolate teapot for {name}.',
-    '{name} is keeping the rest of the table humble. Generous, really.',
-    'Rough round, {name}. The only way is up!',
-    '{name} might want to shuffle their luck.',
     'Ouch. That one’s going to leave a mark, {name}.',
-    '{name} is proof that taking part is what counts.',
     'Somebody check on {name}. Blink twice if you need help.',
     'Bold strategy from {name}. Let’s see if it pays off. It didn’t.',
-    '{name} is playing the long game. Very, very long.',
     'The scoreboard just sighed at {name}.',
-    '{name}, that was a round to forget. We won’t, though.',
     'Has anyone seen {name}’s luck? It’s gone missing.',
-    '{name} gave it everything. Everything wasn’t enough.',
     'Keep calm and blame the dealer, {name}.',
     '{name} is collecting sympathy instead of points.',
-    'On the bright side, {name} can’t do any worse. Can they?',
-    '{name} has clearly been practising. Practising losing.',
-    'Somewhere, a card coach just fainted. Sorry, {name}.',
-    'That was a brave attempt, {name}. Brave is the word.',
-    '{name} is redefining what “trying” means.',
-    'The cards were not on speaking terms with {name}.',
-    'Don’t look at the scoreboard, {name}. Trust us.',
-    '{name}, that round called. It wants an apology.',
-    'Note to self: do not copy {name}’s tactics.',
-    '{name} is just being kind to everyone else. So kind.',
-    'Comeback incoming? {name} certainly hopes so.',
-    '{name} lost that round faster than socks in a washing machine.',
-    '{name} played that like a sleepy goldfish.',
-    '{name} has unlocked the secret achievement: Oops.',
-    'Someone get {name} a cup of tea. It’s been a day.',
-    '{name}’s cards were clearly shuffled by gremlins.',
-    'If there was a prize for trying, {name} would be in with a shout.',
-    'It’s not a bad round, {name}. It’s a character-building round.',
-    '{name} zigged when they should have zagged.',
-    '{name}’s points have gone into hiding.',
     'Error 404: {name}’s points not found.',
-    'Good news, {name}: there’s another round. Bad news: there’s another round.',
-    'That round was sponsored by bad luck, starring {name}.',
-    'Whoops-a-daisy, {name}.',
-    'The deck has a grudge against {name}, and it shows.',
+    '{name}’s cards were clearly shuffled by gremlins.',
+    'Someone get {name} a cup of tea. That was a tough round.',
+    'Whoops-a-daisy, {name}. {leader} is getting away.',
     '{name} is building suspense for an epic comeback. Any minute now.',
-    'Let’s never speak of that round again, {name}.',
-    '{name}’s poker face can’t hide that one.',
-    'That was less of a round and more of a wobble, {name}.',
+    'The gap to {leader} is now {gap}. Ouch, {name}.',
     '{name} is making everyone else look good. Thank you for your service.',
     'Brave, bold and completely wrong. Classic {name}.',
-    '{name} has been dealt a lemon. Time to make lemonade.'
+    '{name} has been dealt a lemon. Time to make lemonade.',
+    'That was less of a round and more of a wobble, {name}.',
+    'Not {name}’s finest round. {leader} says thanks.'
   ]
 };
 const hashStr = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const gcd = (a, b) => b ? gcd(b, a % b) : a;
-/* One comment for round r: praise the best scorer or tease the worst, picked at random.
-   scores: one per player or side; who(i) → {name, col}. The same round always gets the same
-   comment, and a game works through the list before repeating one. Nothing if everyone tied. */
-function quip(g, r, scores, who, label) {
-  const hi = Math.max(...scores), lo = Math.min(...scores);
-  if (!scores.length || hi === lo) return '';
-  const h = hashStr(g.id + ':' + r), mood = h & 1 ? 'good' : 'bad', list = QUIPS[mood];
-  const pick = scores.map((v, i) => i).filter(i => scores[i] === (mood === 'good' ? hi : lo));
+/* One comment for round r: praise the best scorer or tease the worst, picked at random, from
+   the list that fits their place in the game.
+   round: points this round, after: game totals after it, before: totals before it (null for the
+   first), all one per player or side; who(i) → {name, col}. The same round always gets the same
+   comment, and a game works through a list before repeating one. Nothing if everyone tied. */
+function quip(g, r, round, after, before, who, label) {
+  const hi = Math.max(...round), lo = Math.min(...round);
+  if (!round.length || hi === lo) return '';
+  const h = hashStr(g.id + ':' + r), good = !!(h & 1);
+  const pick = round.map((v, i) => i).filter(i => round[i] === (good ? hi : lo));
   const i = pick[h % pick.length], {name, col} = who(i);
-  const step = gcd(7, list.length) === 1 ? 7 : 1;
-  const text = esc(list[(hashStr(g.id) + r * step) % list.length]).split('{name}').join(`<b>${esc(name)}</b>`);
-  return `<div class="quip ${mood}" style="${pvc(col)}" role="note"><span class="qh">${mood === 'good' ? '🔥' : '🙈'} ${esc(label)} · ${esc(name)} ${sign(scores[i])}</span><p>${text}</p></div>`;
+  const top = Math.max(...after), leads = after[i] === top;
+  const led = before ? before[i] === Math.max(...before) : leads;
+  const joint = leads && after.filter(v => v === top).length > 1;
+  const cat = good ? (joint ? 'jointGood' : leads ? (led ? 'leadGood' : 'newLead') : 'chaseGood') : (leads ? 'leadBad' : (led ? 'lostLead' : 'chaseBad'));
+  const list = QUIPS[cat], step = gcd(7, list.length) === 1 ? 7 : 1;
+  const leader = after.map((v, j) => j).filter(j => after[j] === top).map(j => who(j).name).join(' & ');
+  const text = esc(list[(hashStr(g.id + cat) + r * step) % list.length])
+    .split('{name}').join(`<b>${esc(name)}</b>`).split('{leader}').join(esc(leader)).split('{gap}').join(String(top - after[i]));
+  const rk = ranksOf(after);
+  return `<div class="quip ${good ? 'good' : 'bad'}" style="${pvc(col)}" role="note"><span class="qh">${good ? '🔥' : '🙈'} ${esc(label)} · ${esc(name)} ${sign(round[i])} · ${place(rk[i], rk)} overall</span><p>${text}</p></div>`;
 }

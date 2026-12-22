@@ -1,6 +1,6 @@
 // Offline support for Card scores.
 // Bump VERSION whenever any file changes, so phones pick up the new copy.
-const VERSION = 'card-scores-v12';
+const VERSION = 'card-scores-v13';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './nunito.woff2', './app.css',
   './js/core.js', './js/quips.js', './js/rounds.js', './js/games/clag.js', './js/games/sets.js', './js/games/cribbage.js', './js/sync.js', './js/screens.js', './js/app.js'];
 

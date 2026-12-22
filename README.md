@@ -38,7 +38,7 @@ A web app can't keep a file in iCloud open in the background, so syncing is a bu
 
 Records and head-to-head can be filtered by game.
 
-When a round is complete (or, in Cribbage, when the next hand starts), a speech bubble in the player's colour either praises that round's best scorer or teases the worst. The 130 comments are in `js/quips.js`, so more can be added to either list. The same round always shows the same comment, and a game works through the whole list before repeating one.
+When a round is complete (or, in Cribbage, when the next hand starts), a speech bubble in the player's colour either praises that round's best scorer or teases the worst. Each comment also fits where that player stands in the whole game: a good round for someone who is behind is a comeback, not "the cards love you today". There are separate lists for leading, joint top, just taking the lead, chasing, a wobble while leading, losing the lead, and a bad round while behind. The 128 comments are in `js/quips.js`, so more can be added to any list. The same round always shows the same comment, and a game works through the whole list before repeating one.
 
 ## Players
 

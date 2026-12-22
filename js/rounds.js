@@ -54,7 +54,7 @@ function playerRow(g, p, d, label, val, ariaVal, mid, right) {
 }
 
 /* the funny comment for a finished round */
-const roundQuip = (g, r) => complete(g, r) ? quip(g, r, g.seats.map((_, p) => pts(g, r, p)), i => ({name: pname(g.seats[i]), col: pc(g.seats[i])}), rlist(g)[r].name) : '';
+const roundQuip = (g, r) => complete(g, r) ? quip(g, r, g.seats.map((_, p) => pts(g, r, p)), roundTotals(g, r), r > 0 ? roundTotals(g, r - 1) : null, i => ({name: pname(g.seats[i]), col: pc(g.seats[i])}), rlist(g)[r].name) : '';
 
 function boardTab(g) {
   const M = MOD(g), t = totals(g), rk = ranksOf(t), fo = firstOpen(g), cur = curR(g), seps = M.seps || [];

@@ -130,7 +130,9 @@
         <div class="row cbtns"><button class="btn ghost" data-act="ccancel">Cancel</button><button class="btn" data-act="cok" ${n ? '' : 'disabled'}>Confirm</button></div></div>`;
     }
     /* the funny comment for the hand just finished, shown through the next hand */
-    const last = !done && h > 0 ? quip(g, h - 1, st.S.map((_, s) => sum(st.hands[h - 1].filter(m => m.s === s).map(m => m.n))), s => ({name: (st.S[s].length > 1 ? 'Team ' : '') + sideName(g, s), col: sideCol(g, s)}), 'Last hand') : '';
+    const handPts = k => st.S.map((_, s) => sum(st.hands[k].filter(m => m.s === s).map(m => m.n)));
+    const upTo = k => { const t = st.S.map(() => 0); for (let j = 0; j <= k; j++) handPts(j).forEach((v, s) => { t[s] += v; }); return t; };
+    const last = !done && h > 0 ? quip(g, h - 1, handPts(h - 1), upTo(h - 1), h > 1 ? upTo(h - 2) : null, s => ({name: (st.S[s].length > 1 ? 'Team ' : '') + sideName(g, s), col: sideCol(g, s)}), 'Last hand') : '';
     const info = done ? result(g, st) : `${last}<div class="hline"><p><b>Hand ${h + 1}</b> · ${esc(pname(g.seats[d]))} deals and has the crib · ${esc(pname(g.seats[first]))} counts first</p><div class="row"><button class="btn ghost" data-act="cundo" ${(g.log || []).length ? '' : 'disabled'}>Undo</button><button class="btn" data-act="cnext">Next hand →</button></div></div>
       ${V.side == null ? `<p class="mut hint">${V.cmsg ? esc(V.cmsg) : 'Tap a hole in your track to move your front peg there, or tap your name to type points.'}</p>` : ''}`;
     return `<div class="rt"><aside class="rside">${strip_(g, st, done, ds)}${pad}</aside>
